@@ -1,0 +1,803 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>VFX | Inferno Green Screen Library</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts: Orbitron for headers, Rajdhani for tech details -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;500;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* ================= VARIABLES & RESET ================= */
+        :root {
+            --neon-red: #ff1a1a;
+            --dark-red: #5c0000;
+            --bg-deep: #020202;
+            --panel-bg: rgba(15, 10, 10, 0.65);
+            --border-glow: rgba(255, 26, 26, 0.4);
+            --text-main: #ffffff;
+            --text-dim: #888888;
+            --font-head: 'Orbitron', sans-serif;
+            --font-body: 'Rajdhani', sans-serif;
+            --transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            cursor: none; /* Custom Cursor */
+        }
+
+        body {
+            background-color: var(--bg-deep);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-red); border-radius: 3px; }
+
+        /* ================= CUSTOM CURSOR ================= */
+        .cursor-dot, .cursor-ring {
+            position: fixed;
+            top: 0; left: 0;
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            transform: translate(-50%, -50%);
+        }
+
+        .cursor-dot {
+            width: 6px; height: 6px;
+            background-color: var(--neon-red);
+        }
+
+        .cursor-ring {
+            width: 30px; height: 30px;
+            border: 1px solid var(--neon-red);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+
+        body.hovering .cursor-ring {
+            width: 50px; height: 50px;
+            background-color: rgba(255, 26, 26, 0.1);
+            border-color: transparent;
+            backdrop-filter: blur(2px);
+        }
+
+        /* ================= 3D BACKGROUND (Three.js) ================= */
+        #scene-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -2;
+        }
+
+        .overlay-gradient {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at center, transparent 0%, var(--bg-deep) 85%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* ================= HERO SECTION ================= */
+        header {
+            min-height: 70vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 2rem;
+            position: relative;
+        }
+
+        .hero-badge {
+            font-family: var(--font-head);
+            font-size: 0.8rem;
+            color: var(--neon-red);
+            border: 1px solid var(--neon-red);
+            padding: 5px 15px;
+            margin-bottom: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            background: rgba(255, 0, 0, 0.1);
+            box-shadow: 0 0 10px var(--dark-red);
+            animation: pulse 2s infinite;
+        }
+
+        .glitch-title {
+            font-family: var(--font-head);
+            font-size: clamp(3rem, 10vw, 6rem);
+            font-weight: 900;
+            text-transform: uppercase;
+            line-height: 0.9;
+            margin-bottom: 1rem;
+            position: relative;
+            color: #fff;
+            text-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+
+        .hero-desc {
+            max-width: 600px;
+            font-size: 1.2rem;
+            color: var(--text-dim);
+            margin-bottom: 3rem;
+        }
+
+        /* ================= MARQUEE (FLOWING ASSETS) ================= */
+        .marquee-wrapper {
+            width: 100%;
+            background: linear-gradient(90deg, #000, #1a0505, #000);
+            padding: 15px 0;
+            border-top: 1px solid var(--border-glow);
+            border-bottom: 1px solid var(--border-glow);
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 2rem;
+        }
+
+        .marquee-track {
+            display: flex;
+            gap: 20px;
+            width: max-content;
+            animation: scrollRight 25s linear infinite;
+        }
+
+        .marquee-item {
+            width: 200px;
+            height: 120px;
+            flex-shrink: 0;
+            position: relative;
+            border-radius: 8px;
+            overflow: hidden;
+            border: 1px solid #333;
+            transition: 0.3s;
+        }
+
+        .marquee-item img {
+            width: 100%; height: 100%;
+            object-fit: cover;
+            filter: grayscale(100%) contrast(1.2);
+        }
+
+        .marquee-item:hover {
+            transform: scale(1.1);
+            border-color: var(--neon-red);
+            z-index: 10;
+        }
+
+        .marquee-item:hover img {
+            filter: grayscale(0%);
+        }
+
+        /* ================= CONTROL CENTER (SEARCH + FILTER) ================= */
+        .control-panel {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(2, 2, 2, 0.85);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.8);
+        }
+
+        .search-box {
+            position: relative;
+            width: 300px;
+        }
+
+        .search-box input {
+            width: 100%;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #333;
+            padding: 12px 15px 12px 40px;
+            color: white;
+            font-family: var(--font-body);
+            font-size: 1rem;
+            border-radius: 4px;
+            transition: 0.3s;
+        }
+
+        .search-box input:focus {
+            outline: none;
+            border-color: var(--neon-red);
+            box-shadow: 0 0 15px rgba(255, 26, 26, 0.3);
+        }
+
+        .search-box i {
+            position: absolute;
+            left: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--neon-red);
+        }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: 1px solid #333;
+            color: #888;
+            padding: 8px 16px;
+            border-radius: 2px;
+            font-family: var(--font-head);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            transition: 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .filter-btn::before {
+            content: '';
+            position: absolute;
+            bottom: 0; left: 0;
+            width: 0%; height: 2px;
+            background: var(--neon-red);
+            transition: 0.3s;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            color: white;
+            border-color: #555;
+        }
+
+        .filter-btn.active::before {
+            width: 100%;
+        }
+
+        /* ================= 3D ASSET GRID ================= */
+        main {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 3rem 2rem;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2.5rem;
+            perspective: 1000px; /* 3D Space */
+        }
+
+        .card-3d {
+            background: var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 12px;
+            overflow: hidden;
+            position: relative;
+            transform-style: preserve-3d;
+            transition: transform 0.1s; /* JS controls this mostly */
+            height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Burning Border Effect */
+        .card-3d::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: 12px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.8);
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .card-3d:hover {
+            /* Glow handled by JS, but base shadow here */
+            box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+        }
+
+        .card-visual {
+            height: 65%;
+            width: 100%;
+            background: #000;
+            position: relative;
+            transform: translateZ(20px); /* 3D pop */
+            overflow: hidden;
+        }
+
+        .card-visual img, .card-visual video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: 0.5s;
+        }
+
+        .card-3d:hover .card-visual img {
+            transform: scale(1.1);
+            opacity: 0.6;
+        }
+
+        /* Play overlay */
+        .play-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: 0.3s;
+            background: rgba(0,0,0,0.3);
+            z-index: 2;
+        }
+
+        .card-3d:hover .play-overlay {
+            opacity: 1;
+        }
+
+        .play-btn-circle {
+            width: 60px; height: 60px;
+            border-radius: 50%;
+            background: var(--neon-red);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.5rem;
+            box-shadow: 0 0 20px var(--neon-red);
+            transform: scale(0);
+            transition: 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .card-3d:hover .play-btn-circle {
+            transform: scale(1);
+        }
+
+        .card-info {
+            padding: 1.5rem;
+            transform: translateZ(40px); /* 3D pop */
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            background: linear-gradient(to top, #000 0%, transparent 100%);
+            margin-top: -40px; /* Pull up over image */
+            position: relative;
+            z-index: 6;
+        }
+
+        .card-title {
+            font-family: var(--font-head);
+            font-size: 1.3rem;
+            color: white;
+            margin-bottom: 5px;
+            text-shadow: 0 2px 4px rgba(0,0,0,0.8);
+        }
+
+        .card-meta {
+            font-size: 0.9rem;
+            color: var(--neon-red);
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 1rem;
+        }
+
+        .card-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            background: rgba(255,255,255,0.1);
+            color: white;
+            font-family: var(--font-head);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            border-radius: 4px;
+            transition: 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            background: white;
+            color: black;
+        }
+
+        .action-btn.dl-btn {
+            background: transparent;
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+        }
+
+        .action-btn.dl-btn:hover {
+            background: var(--neon-red);
+            color: white;
+            box-shadow: 0 0 15px var(--neon-red);
+        }
+
+        /* ================= TOAST NOTIFICATIONS ================= */
+        #toast-container {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            z-index: 200;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: rgba(10, 10, 10, 0.9);
+            border-left: 4px solid var(--neon-red);
+            color: #fff;
+            padding: 15px 25px;
+            border-radius: 4px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.5);
+            min-width: 280px;
+            font-family: var(--font-body);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            animation: slideIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: blur(10px);
+        }
+
+        .toast i { color: var(--neon-red); font-size: 1.2rem; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(255, 26, 26, 0.4); }
+            70% { box-shadow: 0 0 0 10px rgba(255, 26, 26, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(255, 26, 26, 0); }
+        }
+
+        @keyframes scrollRight {
+            0% { transform: translateX(0); }
+            100% { transform: translateX(-50%); }
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .control-panel { flex-direction: column; align-items: stretch; }
+            .filters { overflow-x: auto; padding-bottom: 10px; }
+            .search-box { width: 100%; }
+            .grid-container { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-ring"></div>
+
+    <!-- Backgrounds -->
+    <div id="scene-container"></div>
+    <div class="overlay-gradient"></div>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <header>
+        <div class="hero-badge"><i class="fas fa-bolt"></i> VFX ARCHIVE v3.0</div>
+        <h1 class="glitch-title" id="main-title">LOADING...</h1>
+        <p class="hero-desc">
+            High-Fidelity Green Screen Assets. <br>
+            <span style="color: var(--neon-red);">Thermal • Explosive • Cinematic</span>
+        </p>
+    </header>
+
+    <!-- Infinite Marquee -->
+    <div class="marquee-wrapper">
+        <div class="marquee-track" id="marquee-track">
+            <!-- JS Populated -->
+        </div>
+    </div>
+
+    <!-- Filter Bar -->
+    <nav class="control-panel">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="search-input" placeholder="Search effects (e.g. Fire, Smoke)...">
+        </div>
+        <div class="filters">
+            <button class="filter-btn active" data-filter="all">All Assets</button>
+            <button class="filter-btn" data-filter="fire">Fire & Heat</button>
+            <button class="filter-btn" data-filter="smoke">Smoke & Fog</button>
+            <button class="filter-btn" data-filter="electric">Electric</button>
+            <button class="filter-btn" data-filter="overlay">Overlays</button>
+        </div>
+    </nav>
+
+    <!-- Grid -->
+    <main>
+        <div class="grid-container" id="grid">
+            <!-- Cards Injected JS -->
+        </div>
+    </main>
+
+    <script>
+        /* ================= 1. SCRAMBLE TEXT EFFECT ================= */
+        const titleElement = document.getElementById("main-title");
+        const targetText = "EDITORS HUB";
+        const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%&";
+        
+        let iteration = 0;
+        const interval = setInterval(() => {
+            titleElement.innerText = targetText
+                .split("")
+                .map((letter, index) => {
+                    if(index < iteration) return targetText[index];
+                    return chars[Math.floor(Math.random() * chars.length)];
+                })
+                .join("");
+            
+            if(iteration >= targetText.length) clearInterval(interval);
+            iteration += 1/3;
+        }, 30);
+
+        /* ================= 2. DATA SIMULATION ================= */
+        const marqueeImages = [
+    "batman-red-3840x2160-19038.jpg", 
+    "bmw-m4-gt3-evo-2024-3840x2160-16967.jpg", 
+    "marvels-spider-man-3840x2160-13495.jpg", 
+    "berserk-guts-black-3840x2160-13632.jpg", 
+    "iron-man-zombie-spider-man-far-from-home-3840x2160-1724.png", 
+    "download (2).jpg", 
+    "marvels-spider-man-4096x1738-13276.jpeg", 
+    "porsche-911-gt3-rs-3840x2160-25139 (1).jpg"
+];
+
+
+
+
+        const assets = [
+            { id: 1, title: "Hellfire Burst", cat: "fire", img: "https://images.unsplash.com/photo-1550055540-23ccae2fe8db?w=600&q=80" },
+            { id: 2, title: "Cyber Smoke", cat: "smoke", img: "https://images.unsplash.com/photo-1483921020237-2ff51e8e4b22?w=600&q=80" },
+            { id: 3, title: "Electric Arc", cat: "electric", img: "https://images.unsplash.com/photo-1558346490-a72e53ae2d4f?w=600&q=80" },
+            { id: 4, title: "Magma Flow", cat: "fire", img: "https://images.unsplash.com/photo-1596524694168-829c511a0476?w=600&q=80" },
+            { id: 5, title: "Venom Goo", cat: "overlay", img: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=600&q=80" },
+            { id: 6, title: "Toxic Fog", cat: "smoke", img: "https://images.unsplash.com/photo-1519681393784-d120267933ba?w=600&q=80" },
+            { id: 7, title: "Plasma Bolt", cat: "electric", img: "https://images.unsplash.com/photo-1614728263952-84ea256f9679?w=600&q=80" },
+            { id: 8, title: "Red Lens Flare", cat: "overlay", img: "https://images.unsplash.com/photo-1473448912268-2022ce9509d8?w=600&q=80" },
+        ];
+
+        /* ================= 3. UI GENERATION ================= */
+        // Populate Marquee (Double items for smooth loop)
+        const marqueeTrack = document.getElementById('marquee-track');
+        [...marqueeImages, ...marqueeImages].forEach(src => {
+            const div = document.createElement('div');
+            div.className = 'marquee-item';
+            div.innerHTML = `<img src="${src}" alt="FX Asset">`;
+            marqueeTrack.appendChild(div);
+        });
+
+        // Populate Grid
+        const grid = document.getElementById('grid');
+        
+        function renderGrid(filter = 'all') {
+            grid.innerHTML = '';
+            const filtered = filter === 'all' ? assets : assets.filter(a => a.cat === filter);
+            
+            filtered.forEach(item => {
+                const card = document.createElement('div');
+                card.className = 'card-3d'; // Important for 3D Tilt
+                card.innerHTML = `
+                    <div class="card-visual">
+                        <img src="${item.img}" alt="${item.title}">
+                        <div class="play-overlay">
+                            <div class="play-btn-circle"><i class="fas fa-play"></i></div>
+                        </div>
+                    </div>
+                    <div class="card-info">
+                        <div>
+                            <div class="card-meta">${item.cat.toUpperCase()}</div>
+                            <h3 class="card-title">${item.title}</h3>
+                        </div>
+                        <div class="card-actions">
+                            <button class="action-btn" onclick="preview('${item.title}')">Preview</button>
+                            <button class="action-btn dl-btn" onclick="download('${item.title}')"><i class="fas fa-download"></i> Get</button>
+                        </div>
+                    </div>
+                `;
+                
+                // Add 3D Tilt Event Listeners
+                card.addEventListener('mousemove', handleTilt);
+                card.addEventListener('mouseleave', resetTilt);
+                
+                grid.appendChild(card);
+            });
+        }
+
+        renderGrid();
+
+        /* ================= 4. INTERACTIONS ================= */
+        
+        // Custom Cursor
+        const dot = document.querySelector('.cursor-dot');
+        const ring = document.querySelector('.cursor-ring');
+
+        window.addEventListener('mousemove', e => {
+            dot.style.left = e.clientX + 'px';
+            dot.style.top = e.clientY + 'px';
+            
+            ring.animate({
+                left: e.clientX + 'px',
+                top: e.clientY + 'px'
+            }, { duration: 500, fill: "forwards" });
+        });
+
+        document.querySelectorAll('a, button, input, .card-3d').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+        });
+
+        // 3D Tilt Logic
+        function handleTilt(e) {
+            const card = e.currentTarget;
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            const centerX = rect.width / 2;
+            const centerY = rect.height / 2;
+            
+            const rotateX = ((y - centerY) / centerY) * -10; // Max 10deg
+            const rotateY = ((x - centerX) / centerX) * 10;
+
+            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+        }
+
+        function resetTilt(e) {
+            e.currentTarget.style.transform = `perspective(1000px) rotateX(0) rotateY(0)`;
+        }
+
+        // Filter Logic
+        const btns = document.querySelectorAll('.filter-btn');
+        btns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                btns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderGrid(btn.dataset.filter);
+            });
+        });
+
+        // Search Logic
+        document.getElementById('search-input').addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('.card-3d');
+            cards.forEach(card => {
+                const txt = card.querySelector('.card-title').innerText.toLowerCase();
+                card.style.display = txt.includes(term) ? 'flex' : 'none';
+            });
+        });
+
+        // Toast System
+        function showToast(msg, icon = 'check-circle') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'toast';
+            toast.innerHTML = `<i class="fas fa-${icon}"></i> <span>${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateX(50px)';
+                setTimeout(() => toast.remove(), 400);
+            }, 3000);
+        }
+
+        // Actions
+        window.preview = (name) => {
+            showToast(`Previewing: ${name}`, 'play-circle');
+            // Logic to play video could go here
+        };
+
+        window.download = (name) => {
+            showToast(`Downloading: ${name}...`, 'download');
+        };
+
+
+        /* ================= 5. THREE.JS BACKGROUND (EMBER STARS) ================= */
+        function initThree() {
+            const container = document.getElementById('scene-container');
+            const scene = new THREE.Scene();
+            // Reddish Fog for Fire Atmosphere
+            scene.fog = new THREE.FogExp2(0x050000, 0.0015);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 1, 1000);
+            camera.position.z = 200;
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // Particles
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const colors = [];
+            
+            const colorHot = new THREE.Color(0xff4400);
+            const colorCool = new THREE.Color(0x880000);
+
+            for(let i=0; i<2500; i++) {
+                const x = (Math.random() - 0.5) * 2000;
+                const y = (Math.random() - 0.5) * 2000;
+                const z = (Math.random() - 0.5) * 2000;
+                vertices.push(x,y,z);
+
+                // Randomize between hot orange and deep red
+                const color = Math.random() > 0.5 ? colorHot : colorCool;
+                colors.push(color.r, color.g, color.b);
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 2.5,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            const starField = new THREE.Points(geometry, material);
+            scene.add(starField);
+
+            function animate() {
+                requestAnimationFrame(animate);
+
+                // Rotate entire field slowly
+                starField.rotation.y += 0.0005;
+                starField.rotation.x += 0.0002;
+
+                // Move particles towards viewer slightly
+                const positions = starField.geometry.attributes.position.array;
+                for(let i=2; i<positions.length; i+=3) {
+                    positions[i] += 0.5; // Speed
+                    if(positions[i] > 500) {
+                        positions[i] = -1000;
+                    }
+                }
+                starField.geometry.attributes.position.needsUpdate = true;
+
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        initThree();
+
+    </script>
+</body>
+</html>

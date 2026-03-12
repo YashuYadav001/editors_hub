@@ -1,0 +1,1000 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Editors Hub | Elite Hero Database</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Russo+One&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* --- 1. CORE VARIABLES --- */
+        :root {
+            --neon-red: #ff003c;
+            --neon-dark-red: #8a001c;
+            --dark-bg: #050505;
+            --panel-bg: rgba(15, 15, 15, 0.7);
+            --glass-border: rgba(255, 0, 60, 0.3);
+            --text-main: #ffffff;
+            --text-muted: #aaaaaa;
+            --font-display: 'Russo One', sans-serif;
+            --font-tech: 'Orbitron', sans-serif;
+            --font-body: 'Roboto', sans-serif;
+            --card-radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none; /* Custom cursor */
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #000; }
+        ::-webkit-scrollbar-thumb { background: var(--neon-red); border-radius: 4px; }
+
+        /* --- 2. CUSTOM CURSOR --- */
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 99999;
+            pointer-events: none;
+            mix-blend-mode: difference;
+        }
+        .cursor-dot { width: 8px; height: 8px; background-color: white; }
+        .cursor-outline {
+            width: 40px; height: 40px;
+            border: 1px solid var(--neon-red);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+        body.hovering .cursor-outline {
+            width: 60px; height: 60px;
+            background-color: rgba(255, 0, 60, 0.2);
+            border-color: transparent;
+        }
+
+        /* --- 3. 3D BACKGROUND --- */
+        #canvas-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -2;
+            opacity: 0.6; /* Dim it slightly so content pops */
+        }
+
+        .vignette {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle, transparent 40%, #000000 100%);
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        .grid-overlay {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 0, 60, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 0, 60, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            pointer-events: none;
+            mask-image: radial-gradient(circle, black 40%, transparent 80%);
+        }
+
+        /* --- 4. HERO SECTION --- */
+        .hero {
+            min-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero-badge {
+            background: rgba(255, 0, 60, 0.15);
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+            padding: 5px 15px;
+            font-family: var(--font-tech);
+            font-size: 0.8rem;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            box-shadow: 0 0 15px rgba(255,0,60,0.2);
+        }
+
+        .hero-title {
+            font-family: var(--font-display);
+            font-size: clamp(3rem, 8vw, 6rem);
+            text-transform: uppercase;
+            line-height: 0.9;
+            margin-bottom: 20px;
+            color: white;
+            text-shadow: 0 0 20px rgba(255, 0, 60, 0.4);
+        }
+
+        .hero-title span {
+            color: transparent;
+            -webkit-text-stroke: 2px var(--neon-red);
+        }
+
+        .hero-desc {
+            max-width: 600px;
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            opacity: 0.7;
+            animation: bounce 2s infinite;
+        }
+
+        .scroll-mouse {
+            width: 24px;
+            height: 40px;
+            border: 2px solid white;
+            border-radius: 20px;
+            position: relative;
+        }
+
+        .scroll-wheel {
+            width: 4px;
+            height: 8px;
+            background: var(--neon-red);
+            border-radius: 2px;
+            position: absolute;
+            top: 6px;
+            left: 50%;
+            transform: translateX(-50%);
+            animation: scrollWheel 1.5s infinite;
+        }
+
+        /* --- 5. MARQUEE SECTION (FLOWING IMAGES) --- */
+        .marquee-section {
+            padding: 60px 0;
+            overflow: hidden;
+            position: relative;
+            background: linear-gradient(to right, #000, #1a0508, #000);
+            border-top: 1px solid #222;
+            border-bottom: 1px solid #222;
+            z-index: 2;
+        }
+
+        .marquee-label {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-family: var(--font-tech);
+            color: var(--neon-red);
+            font-size: 0.8rem;
+            letter-spacing: 4px;
+            z-index: 5;
+            background: #000;
+            padding: 5px 20px;
+            border: 1px solid #333;
+        }
+
+        .marquee-track {
+            display: flex;
+            width: max-content; /* Ensures track fits all items */
+            gap: 20px;
+            animation: scrollLeft 40s linear infinite;
+        }
+
+        .marquee-item {
+            width: 300px;
+            height: 450px;
+            position: relative;
+            border-radius: var(--card-radius);
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 1px solid rgba(255,255,255,0.1);
+            transition: 0.3s;
+        }
+
+        .marquee-item:hover {
+            border-color: var(--neon-red);
+            transform: scale(1.05);
+            z-index: 10;
+        }
+
+        .marquee-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            filter: grayscale(80%) contrast(1.2);
+            transition: 0.5s;
+        }
+
+        .marquee-item:hover img {
+            filter: grayscale(0%) contrast(1.1);
+        }
+
+        .marquee-info {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            padding: 20px;
+            background: linear-gradient(to top, black, transparent);
+            transform: translateY(100%);
+            transition: 0.3s;
+        }
+
+        .marquee-item:hover .marquee-info {
+            transform: translateY(0);
+        }
+
+        .marquee-info h4 {
+            font-family: var(--font-display);
+            font-size: 1.2rem;
+            color: white;
+        }
+
+        /* Pause on hover */
+        .marquee-track:hover {
+            animation-play-state: paused;
+        }
+
+        /* --- 6. SEARCH & FILTER --- */
+        .filter-bar {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(5, 5, 5, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--neon-red);
+            padding: 15px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .filter-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            padding: 0 20px;
+        }
+
+        .search-wrapper {
+            position: relative;
+            flex-grow: 1;
+            max-width: 400px;
+        }
+
+        .search-wrapper i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--neon-red);
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #333;
+            color: white;
+            font-family: var(--font-body);
+            border-radius: 4px;
+            transition: 0.3s;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--neon-red);
+            box-shadow: 0 0 15px rgba(255,0,60,0.2);
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+            overflow-x: auto;
+            padding-bottom: 5px;
+            max-width: 100%;
+        }
+
+        .filter-btn {
+            background: transparent;
+            border: 1px solid #333;
+            color: #888;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-family: var(--font-tech);
+            font-size: 0.75rem;
+            transition: 0.3s;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .filter-btn:hover, .filter-btn.active {
+            background: var(--neon-red);
+            color: white;
+            border-color: var(--neon-red);
+            box-shadow: 0 0 10px rgba(255,0,60,0.4);
+        }
+
+        /* --- 7. CLIPS GRID --- */
+        .main-grid-section {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 60px 20px;
+        }
+
+        .clips-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .clip-card {
+            background: var(--panel-bg);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: var(--card-radius);
+            overflow: hidden;
+            position: relative;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            backdrop-filter: blur(5px);
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Tech Corners */
+        .clip-card::before, .clip-card::after {
+            content: '';
+            position: absolute;
+            width: 20px; height: 20px;
+            border: 2px solid var(--neon-red);
+            transition: 0.3s;
+            opacity: 0.5;
+        }
+        .clip-card::before { top: 0; left: 0; border-right: none; border-bottom: none; border-top-left-radius: var(--card-radius); }
+        .clip-card::after { bottom: 0; right: 0; border-left: none; border-top: none; border-bottom-right-radius: var(--card-radius); }
+
+        .clip-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--neon-red);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.7), 0 0 20px rgba(255, 0, 60, 0.15);
+        }
+
+        .clip-card:hover::before, .clip-card:hover::after {
+            width: 100%;
+            height: 100%;
+            opacity: 1;
+        }
+
+        .card-thumb {
+            width: 100%;
+            height: 200px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+        }
+
+        .clip-card:hover .card-thumb img {
+            transform: scale(1.15);
+        }
+
+        .card-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(to top, black, transparent);
+            opacity: 0.6;
+        }
+
+        .play-icon {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.5);
+            font-size: 3rem;
+            color: white;
+            opacity: 0;
+            transition: 0.3s;
+            text-shadow: 0 0 20px var(--neon-red);
+        }
+
+        .clip-card:hover .play-icon {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+
+        .card-details {
+            padding: 20px;
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-family: var(--font-display);
+            font-size: 1.1rem;
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .card-meta {
+            font-family: var(--font-tech);
+            font-size: 0.7rem;
+            color: var(--neon-red);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 15px;
+        }
+
+        .card-stats {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.8rem;
+            color: #666;
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding-top: 12px;
+        }
+
+        .stat-item i { color: var(--neon-red); margin-right: 5px; }
+
+        /* --- 8. MODAL --- */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(20px);
+            z-index: 2000;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            visibility: hidden;
+            transition: 0.3s;
+            padding: 20px;
+        }
+
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+
+        .modal-content {
+            background: #0a0a0a;
+            width: 100%;
+            max-width: 900px;
+            border: 1px solid var(--neon-red);
+            border-radius: 12px;
+            display: grid;
+            grid-template-columns: 1.2fr 0.8fr;
+            box-shadow: 0 0 50px rgba(255,0,60,0.2);
+            overflow: hidden;
+            transform: scale(0.9);
+            transition: 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            position: relative;
+        }
+
+        .modal-overlay.active .modal-content { transform: scale(1); }
+
+        .close-modal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 1.5rem;
+            z-index: 10;
+            transition: 0.2s;
+        }
+        .close-modal:hover { color: var(--neon-red); transform: rotate(90deg); }
+
+        .modal-img-container {
+            background: #000;
+            position: relative;
+            height: 100%;
+            min-height: 400px;
+        }
+        
+        .modal-img-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .modal-info {
+            padding: 40px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .modal-tags { display: flex; gap: 8px; margin-bottom: 20px; }
+        .modal-tag {
+            background: rgba(255,255,255,0.05);
+            font-size: 0.7rem;
+            padding: 4px 10px;
+            border-radius: 4px;
+            color: var(--neon-red);
+            font-family: var(--font-tech);
+        }
+
+        .btn-download {
+            background: var(--neon-red);
+            color: white;
+            border: none;
+            padding: 15px;
+            font-family: var(--font-display);
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            cursor: none;
+            transition: 0.3s;
+            text-align: center;
+            text-decoration: none;
+            display: block;
+            margin-top: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-download:hover {
+            background: white;
+            color: black;
+            box-shadow: 0 0 20px white;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes scrollLeft { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+        @keyframes bounce { 0%, 20%, 50%, 80%, 100% { transform: translateY(0); } 40% { transform: translateY(-10px); } 60% { transform: translateY(-5px); } }
+        @keyframes scrollWheel { 0% { top: 6px; opacity: 1; } 100% { top: 20px; opacity: 0; } }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .hero-title { font-size: 2.8rem; }
+            .modal-content { grid-template-columns: 1fr; height: 90vh; overflow-y: auto; }
+            .modal-img-container { height: 250px; }
+            .filter-container { flex-direction: column; align-items: stretch; }
+            .filter-buttons { width: 100%; }
+            .search-wrapper { max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Backgrounds -->
+    <div id="canvas-container"></div> <!-- Three.js renders here -->
+    <div class="vignette"></div>
+    <div class="grid-overlay"></div>
+
+    <!-- HERO -->
+    <section class="hero">
+        <div class="hero-badge"><i class="fas fa-circle"></i> ONLINE DATABASE v2.0</div>
+        <h1 class="hero-title">EDITORS <span>HUB</span></h1>
+        <p class="hero-desc">
+            The ultimate resource for high-octane edits. Featuring 4K superhero assets, cinematic soundscapes, and Twixtor-ready slow-motion clips.
+        </p>
+        
+        <div class="scroll-indicator">
+            <div class="scroll-mouse">
+                <div class="scroll-wheel"></div>
+            </div>
+            <span style="font-size: 0.8rem; letter-spacing: 2px; color: #666;">SCROLL TO EXPLORE</span>
+        </div>
+    </section>
+
+    <!-- INFINITE MARQUEE -->
+    <section class="marquee-section">
+        <div class="marquee-label">FEATURED CHARACTERS</div>
+        <!-- We duplicate the list to ensure seamless infinite loop -->
+        <div class="marquee-track" id="marqueeTrack">
+            <!-- JS will populate this -->
+        </div>
+    </section>
+
+    <!-- FILTERS & SEARCH -->
+    <nav class="filter-bar">
+        <div class="filter-container">
+            <div class="search-wrapper">
+                <i class="fas fa-search"></i>
+                <input type="text" class="search-input" id="searchInput" placeholder="Search heroes, movies, or clips...">
+            </div>
+            <div class="filter-buttons" id="filterContainer">
+                <button class="filter-btn active" data-filter="all">ALL</button>
+                <button class="filter-btn" data-filter="marvel">MARVEL</button>
+                <button class="filter-btn" data-filter="dc">DC UNIVERSE</button>
+                <button class="filter-btn" data-filter="anime">ANIME</button>
+                <button class="filter-btn" data-filter="cyberpunk">CYBERPUNK</button>
+                <button class="filter-btn" data-filter="action">ACTION</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- MAIN GRID -->
+    <main class="main-grid-section">
+        <div class="clips-grid" id="clipsGrid">
+            <!-- Cards injected via JS -->
+        </div>
+    </main>
+
+    <!-- MODAL -->
+    <div class="modal-overlay" id="detailModal">
+        <div class="modal-content">
+            <span class="close-modal" onclick="closeModal()"><i class="fas fa-times"></i></span>
+            <div class="modal-img-container">
+                <img id="modalImg" src="" alt="Detail">
+            </div>
+            <div class="modal-info">
+                <div class="modal-tags">
+                    <span class="modal-tag">4K UHD</span>
+                    <span class="modal-tag">60 FPS</span>
+                    <span class="modal-tag">PRO RES</span>
+                </div>
+                <h2 id="modalTitle" style="font-family: 'Russo One'; font-size: 2rem; margin-bottom: 10px; line-height: 1.1;"></h2>
+                <p id="modalDesc" style="color: #888; line-height: 1.6; margin-bottom: 20px;"></p>
+                
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 30px;">
+                    <div>
+                        <div style="color: #666; font-size: 0.8rem;">SIZE</div>
+                        <div style="color: white; font-family: 'Orbitron';">145 MB</div>
+                    </div>
+                    <div>
+                        <div style="color: #666; font-size: 0.8rem;">DURATION</div>
+                        <div style="color: white; font-family: 'Orbitron';">00:04:20</div>
+                    </div>
+                </div>
+
+                <a href="#" id="modalLink" class="btn-download" target="_blank">
+                    <i class="fas fa-download"></i> DOWNLOAD SOURCE
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- 1. DATA ---
+        // Using Unsplash images with specific keywords for visual placeholder
+        const marqueeImages = [
+            "batman-red-3840x2160-19038.jpg", // Red Mask
+            "bmw-m4-gt3-evo-2024-3840x2160-16967.jpg", // Joker/Vibes
+            "marvels-spider-man-3840x2160-13495.jpg", // Dark Hero
+            "berserk-guts-black-3840x2160-13632.jpg", // Spiderish
+            "iron-man-zombie-spider-man-far-from-home-3840x2160-1724.png", // Venom/Carnage
+            "download (2).jpg", // Anime Action
+            "marvels-spider-man-4096x1738-13276.jpeg", // Cyberpunk City
+            "porsche-911-gt3-rs-3840x2160-25139 (1).jpg"  // Neon Robot
+        ];
+
+        const clipsData = [
+            {
+                id: 1,
+                title: "Spider-Man 2099 | Glitch Intro",
+                category: "marvel",
+                img: "https://images.unsplash.com/photo-1635805737707-575885ab0820?q=80&w=1000&auto=format&fit=crop",
+                views: "12.5k",
+                downloads: "3.2k"
+            },
+            {
+                id: 2,
+                title: "The Batman | Dark City Walk",
+                category: "dc",
+                img: "https://images.unsplash.com/photo-1509347528160-9a9e33742cdb?q=80&w=1000&auto=format&fit=crop",
+                views: "8.1k",
+                downloads: "1.9k"
+            },
+            {
+                id: 3,
+                title: "Venom | Symbiote Transition",
+                category: "marvel",
+                img: "https://images.unsplash.com/photo-1608889825103-eb5ed706fc64?q=80&w=1000&auto=format&fit=crop",
+                views: "22k",
+                downloads: "5k"
+            },
+            {
+                id: 4,
+                title: "Cyberpunk Edgerunners | Neon Slash",
+                category: "anime",
+                img: "https://images.unsplash.com/photo-1614726365723-49cfae90f880?q=80&w=1000&auto=format&fit=crop",
+                views: "15k",
+                downloads: "4k"
+            },
+            {
+                id: 5,
+                title: "Iron Man | HUD Interface",
+                category: "marvel",
+                img: "https://images.unsplash.com/photo-1635863138275-d9b33299680b?q=80&w=1000&auto=format&fit=crop",
+                views: "9.4k",
+                downloads: "2.1k"
+            },
+            {
+                id: 6,
+                title: "Akira | Bike Slide",
+                category: "anime",
+                img: "https://images.unsplash.com/photo-1531259683007-016a7b628fc3?q=80&w=1000&auto=format&fit=crop",
+                views: "18k",
+                downloads: "6k"
+            },
+            {
+                id: 7,
+                title: "Night City | Rain Aesthetic",
+                category: "cyberpunk",
+                img: "https://images.unsplash.com/photo-1542256844-d0bc8c3c6e99?q=80&w=1000&auto=format&fit=crop",
+                views: "7k",
+                downloads: "1.5k"
+            },
+            {
+                id: 8,
+                title: "Joker | Slow Laugh",
+                category: "dc",
+                img: "https://images.unsplash.com/photo-1612036782180-6f0b6cd846fe?q=80&w=1000&auto=format&fit=crop",
+                views: "25k",
+                downloads: "8k"
+            }
+        ];
+
+        // --- 2. MARQUEE GENERATION ---
+        const marqueeTrack = document.getElementById('marqueeTrack');
+        
+        // We need enough images to fill the screen, so we repeat the array a few times
+        const fullMarqueeData = [...marqueeImages, ...marqueeImages, ...marqueeImages];
+
+        fullMarqueeData.forEach((imgSrc, index) => {
+            const item = document.createElement('div');
+            item.className = 'marquee-item';
+            item.innerHTML = `
+                <img src="${imgSrc}" alt="Hero ${index}">
+                <div class="marquee-info">
+                    <h4>CHARACTER_0${index + 1}</h4>
+                    <p style="color:#aaa; font-size:0.8rem;">Classified Access</p>
+                </div>
+            `;
+            marqueeTrack.appendChild(item);
+        });
+
+        // --- 3. GRID GENERATION ---
+        const clipsGrid = document.getElementById('clipsGrid');
+
+        function renderGrid(filter = 'all') {
+            clipsGrid.innerHTML = '';
+            
+            const filteredData = filter === 'all' 
+                ? clipsData 
+                : clipsData.filter(item => item.category === filter);
+
+            filteredData.forEach((clip, index) => {
+                const card = document.createElement('div');
+                card.className = 'clip-card';
+                // Add staggered animation delay
+                card.style.animation = `fadeInUp 0.5s ease forwards ${index * 0.1}s`;
+                card.style.opacity = '0'; // Initial state for animation
+
+                card.innerHTML = `
+                    <div class="card-thumb">
+                        <img src="${clip.img}" alt="${clip.title}">
+                        <div class="card-overlay"></div>
+                        <i class="fas fa-play play-icon"></i>
+                    </div>
+                    <div class="card-details">
+                        <div class="card-meta">${clip.category.toUpperCase()}</div>
+                        <h3 class="card-title">${clip.title}</h3>
+                        <div class="card-stats">
+                            <div class="stat-item"><i class="fas fa-eye"></i> ${clip.views}</div>
+                            <div class="stat-item"><i class="fas fa-download"></i> ${clip.downloads}</div>
+                        </div>
+                    </div>
+                `;
+                
+                // Click Event for Modal
+                card.addEventListener('click', () => openModal(clip));
+                clipsGrid.appendChild(card);
+            });
+        }
+
+        // Initial Render
+        renderGrid();
+
+        // --- 4. FILTER LOGIC ---
+        const filterBtns = document.querySelectorAll('.filter-btn');
+        const searchInput = document.getElementById('searchInput');
+
+        filterBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                filterBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                renderGrid(btn.dataset.filter);
+            });
+        });
+
+        searchInput.addEventListener('input', (e) => {
+            const term = e.target.value.toLowerCase();
+            const cards = document.querySelectorAll('.clip-card');
+            
+            cards.forEach(card => {
+                const title = card.querySelector('.card-title').innerText.toLowerCase();
+                if(title.includes(term)) {
+                    card.style.display = 'flex';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        });
+
+        // --- 5. MODAL LOGIC ---
+        const modal = document.getElementById('detailModal');
+        const modalImg = document.getElementById('modalImg');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalLink = document.getElementById('modalLink');
+
+        function openModal(clip) {
+            modalImg.src = clip.img;
+            modalTitle.innerText = clip.title;
+            modalLink.href = "#"; // In a real app, this would be the file link
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        modal.addEventListener('click', (e) => {
+            if(e.target === modal) closeModal();
+        });
+
+        // --- 6. CUSTOM CURSOR ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+
+            // Subtle follow for outline
+            cursorOutline.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+
+        document.querySelectorAll('a, button, .clip-card, .search-input, .marquee-item').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+        });
+
+        // --- 7. THREE.JS BACKGROUND (Warp Speed Starfield) ---
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            
+            // Fog to fade stars in the distance
+            scene.fog = new THREE.FogExp2(0x050505, 0.002);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 1, 1000);
+            camera.position.z = 100; // Move camera back
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            // Create Particles (Stars)
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const colors = [];
+
+            const color1 = new THREE.Color(0xff003c); // Red
+            const color2 = new THREE.Color(0xffffff); // White
+
+            for (let i = 0; i < 6000; i++) {
+                // x, y, z coordinates
+                const x = (Math.random() - 0.5) * 2000;
+                const y = (Math.random() - 0.5) * 2000;
+                const z = (Math.random() - 0.5) * 2000;
+                vertices.push(x, y, z);
+
+                // Mix colors randomly
+                const mixedColor = Math.random() > 0.5 ? color1 : color2;
+                colors.push(mixedColor.r, mixedColor.g, mixedColor.b);
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({
+                size: 3,
+                vertexColors: true,
+                transparent: true,
+                opacity: 0.8
+            });
+
+            const starField = new THREE.Points(geometry, material);
+            scene.add(starField);
+
+            // Animation Loop
+            function animate() {
+                requestAnimationFrame(animate);
+
+                // Move stars towards camera to simulate speed
+                const positions = starField.geometry.attributes.position.array;
+                for (let i = 2; i < positions.length; i += 3) {
+                    positions[i] += 5; // Speed factor
+
+                    // Reset star if it passes the camera
+                    if (positions[i] > 200) {
+                        positions[i] = -1000;
+                    }
+                }
+                starField.geometry.attributes.position.needsUpdate = true;
+                
+                // Slight rotation for cinematic feel
+                starField.rotation.z += 0.001;
+
+                renderer.render(scene, camera);
+            }
+
+            animate();
+
+            // Resize Handler
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+
+        // Initialize Background
+        initThreeJS();
+
+        // Add Keyframe for JS rendered items
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `
+            @keyframes fadeInUp {
+                from { opacity: 0; transform: translateY(30px); }
+                to { opacity: 1; transform: translateY(0); }
+            }
+        `;
+        document.head.appendChild(styleSheet);
+
+    </script>
+</body>
+</html>

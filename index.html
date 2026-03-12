@@ -1,0 +1,1051 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Editors Hub | Ultimate Edition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Russo+One&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- 1. CORE VARIABLES --- */
+        :root {
+            --neon-red: #ff003c;
+            --deep-red: #8a0000;
+            --hero-black: #050505;
+            --panel-black: #0f0f0f;
+            --text-white: #ffffff;
+            --text-gray: #888888;
+            --glass: rgba(255, 255, 255, 0.03);
+            --border-glow: rgba(255, 0, 60, 0.5);
+            --transition: all 0.4s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none; /* Hiding default cursor for custom one */
+        }
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            background-color: var(--hero-black);
+            color: var(--text-white);
+            overflow-x: hidden;
+        }
+
+        /* --- 2. CUSTOM CURSOR --- */
+        .cursor {
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--neon-red);
+            border-radius: 50%;
+            position: fixed;
+            pointer-events: none;
+            z-index: 99999;
+            transform: translate(-50%, -50%);
+            transition: width 0.3s, height 0.3s, background-color 0.3s;
+            mix-blend-mode: difference;
+        }
+        .cursor.hovered {
+            width: 50px;
+            height: 50px;
+            background-color: rgba(255, 0, 60, 0.2);
+            border-color: transparent;
+        }
+
+        /* --- 3. PRELOADER --- */
+        #preloader {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: var(--hero-black);
+            z-index: 100000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+        .loader-logo {
+            font-family: 'Russo One';
+            font-size: 3rem;
+            color: transparent;
+            -webkit-text-stroke: 1px var(--neon-red);
+            position: relative;
+            animation: pulseText 1s infinite alternate;
+        }
+        .loader-bar {
+            width: 200px;
+            height: 4px;
+            background: #222;
+            margin-top: 20px;
+            border-radius: 2px;
+            overflow: hidden;
+        }
+        .loader-progress {
+            width: 0%;
+            height: 100%;
+            background: var(--neon-red);
+            animation: loadBar 2s ease-in-out forwards;
+        }
+
+        /* --- 4. DYNAMIC BACKGROUND --- */
+        .bg-container {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #1a0505 0%, #000000 100%);
+        }
+        .grid-overlay {
+            position: absolute;
+            width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 0, 60, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 0, 60, 0.05) 1px, transparent 1px);
+            background-size: 40px 40px;
+            transform: perspective(500px) rotateX(60deg) translateY(-100px) scale(2);
+            opacity: 0.4;
+            animation: gridMove 20s linear infinite;
+        }
+        .noise-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMDAiIGhlaWdodD0iMjAwIj48ZmlsdGVyIGlkPSJnoiPjxmZVR1cmJ1bGVuY2UgdHlwZT0iZnJhY3RhbE5vaXNlIiBiYXNlRnJlcXVlbmN5PSIwLjY1IiBudW1PY3RhdmVzTMiMyIgc3RpdGNoVGlsZXM9InN0aXRjaCIvPjwvZmlsdGVyPjxyZWN0IHdpZHRoPSIxMDAlIiBoZWlnaHQ9IjEwMCUiIGZpbHRlcj0idXJsKCNnKSIgb3BhY2l0eT0iMC4wNSIvPjwvc3ZnPg==');
+            opacity: 0.07;
+            pointer-events: none;
+            z-index: 9999;
+        }
+
+        /* --- 5. NAVIGATION --- */
+        nav {
+            position: fixed;
+            top: 0;
+            width: 100%;
+            padding: 20px 50px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            background: rgba(5, 5, 5, 0.8);
+            backdrop-filter: blur(10px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            transition: 0.3s;
+        }
+        .nav-logo {
+            font-family: 'Russo One';
+            font-size: 1.8rem;
+            color: white;
+            text-decoration: none;
+            letter-spacing: 1px;
+        }
+        .nav-logo span { color: var(--neon-red); }
+        .nav-links {
+            display: flex;
+            gap: 30px;
+        }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-gray);
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            font-family: 'Orbitron';
+            transition: 0.3s;
+            position: relative;
+        }
+        .nav-links a:hover, .nav-links a.active {
+            color: white;
+            text-shadow: 0 0 10px var(--neon-red);
+        }
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: -5px; left: 0; width: 0; height: 2px;
+            background: var(--neon-red);
+            transition: 0.3s;
+        }
+        .nav-links a:hover::after { width: 100%; }
+        .nav-btn {
+            padding: 8px 20px;
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+            background: transparent;
+            font-family: 'Orbitron';
+            text-transform: uppercase;
+            transition: 0.3s;
+            font-size: 0.8rem;
+        }
+        .nav-btn:hover {
+            background: var(--neon-red);
+            color: white;
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.4);
+        }
+
+        /* --- 6. HERO SECTION --- */
+        header {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 20px;
+            position: relative;
+            perspective: 1000px;
+        }
+        .hero-badge {
+            background: rgba(255, 0, 60, 0.1);
+            border: 1px solid var(--neon-red);
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: var(--neon-red);
+            font-family: 'Orbitron';
+            margin-bottom: 20px;
+            display: inline-block;
+            animation: fadeInDown 1s ease 0.5s both;
+        }
+        .glitch-wrapper {
+            position: relative;
+        }
+        h1 {
+            font-family: 'Russo One';
+            font-size: 5rem;
+            line-height: 1.1;
+            text-transform: uppercase;
+            margin-bottom: 20px;
+            position: relative;
+            animation: fadeInUp 1s ease 0.8s both;
+        }
+        .h1-red {
+            color: var(--neon-red);
+            text-shadow: 0 0 20px rgba(255, 0, 60, 0.6);
+        }
+        .hero-desc {
+            font-size: 1.2rem;
+            color: var(--text-gray);
+            max-width: 600px;
+            margin-bottom: 40px;
+            animation: fadeInUp 1s ease 1s both;
+        }
+        .hero-btns {
+            display: flex;
+            gap: 20px;
+            animation: fadeInUp 1s ease 1.2s both;
+        }
+        .btn-primary {
+            padding: 15px 40px;
+            background: var(--neon-red);
+            color: white;
+            text-decoration: none;
+            font-family: 'Orbitron';
+            font-weight: bold;
+            border-radius: 5px;
+            clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%);
+            transition: 0.3s;
+            box-shadow: 0 0 20px rgba(255, 0, 60, 0.3);
+        }
+        .btn-primary:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 0 40px rgba(255, 0, 60, 0.6);
+        }
+        .btn-secondary {
+            padding: 15px 40px;
+            background: transparent;
+            border: 1px solid white;
+            color: white;
+            text-decoration: none;
+            font-family: 'Orbitron';
+            font-weight: bold;
+            border-radius: 5px;
+            transition: 0.3s;
+        }
+        .btn-secondary:hover {
+            background: white;
+            color: black;
+        }
+
+        /* 3D Floating Cards in Hero */
+        .hero-3d-container {
+            position: absolute;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%);
+            width: 80%;
+            height: 60%;
+            z-index: -1;
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            pointer-events: none; /* Let clicks pass through */
+        }
+        .hero-floating-card {
+            width: 300px;
+            height: 450px;
+            background-size: cover;
+            background-position: center;
+            border-radius: 20px;
+            opacity: 0.4;
+            transition: 0.5s;
+            filter: grayscale(100%);
+            position: absolute;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        /* Specific positioning for the 3 background cards */
+        .hero-floating-card:nth-child(1) { transform: translateX(-350px) rotateY(20deg) rotateZ(5deg); }
+        .hero-floating-card:nth-child(2) { transform: translateX(350px) rotateY(-20deg) rotateZ(-5deg); }
+        .hero-floating-card:nth-child(3) { transform: translateY(200px) scale(0.8); z-index: -2; }
+
+        /* --- 7. STATS SECTION --- */
+        .stats-section {
+            display: flex;
+            justify-content: space-around;
+            background: var(--panel-black);
+            padding: 50px 20px;
+            border-top: 1px solid #222;
+            border-bottom: 1px solid #222;
+            position: relative;
+            z-index: 10;
+            margin-top: -50px; /* Overlap hero */
+            backdrop-filter: blur(20px);
+            max-width: 1200px;
+            margin-left: auto;
+            margin-right: auto;
+            border-radius: 15px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .stat-box {
+            text-align: center;
+            padding: 20px;
+            border-right: 1px solid #333;
+            flex: 1;
+        }
+        .stat-box:last-child { border-right: none; }
+        .stat-number {
+            font-family: 'Orbitron';
+            font-size: 3rem;
+            color: white;
+            font-weight: 900;
+            display: block;
+        }
+        .stat-label {
+            color: var(--neon-red);
+            font-family: 'Russo One';
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 0.9rem;
+        }
+
+        /* --- 8. INFINITE MARQUEE (FILLED) --- */
+        .marquee-container {
+            width: 100%;
+            background: black;
+            padding: 15px 0;
+            border-bottom: 1px solid #222;
+            overflow: hidden;
+            white-space: nowrap;
+            position: relative;
+        }
+        .marquee-content {
+            display: inline-block;
+            animation: scrollLeft 30s linear infinite;
+        }
+        .marquee-item {
+            display: inline-flex;
+            align-items: center;
+            color: #555;
+            font-family: 'Orbitron';
+            font-size: 0.9rem;
+            margin-right: 50px;
+            text-transform: uppercase;
+        }
+        .marquee-item i { color: var(--neon-red); margin-right: 10px; }
+        .marquee-item span { color: #888; }
+
+        /* --- 9. MAIN CONTENT GRID --- */
+        .main-container {
+            max-width: 1400px;
+            margin: 100px auto;
+            padding: 0 20px;
+            position: relative;
+            z-index: 10;
+        }
+        
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: end;
+            margin-bottom: 40px;
+            border-left: 5px solid var(--neon-red);
+            padding-left: 20px;
+        }
+        .section-header h2 {
+            font-family: 'Russo One';
+            font-size: 2.5rem;
+            text-transform: uppercase;
+        }
+        .section-header p { color: var(--text-gray); }
+        .view-all {
+            color: white;
+            text-decoration: none;
+            font-family: 'Orbitron';
+            font-size: 0.9rem;
+            border-bottom: 1px solid var(--neon-red);
+        }
+
+        .category-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 30px;
+        }
+
+        .cat-card {
+            background: var(--panel-black);
+            border: 1px solid #222;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            transition: var(--transition);
+            group: cat-card;
+        }
+        .cat-card:hover {
+            transform: translateY(-10px);
+            border-color: var(--neon-red);
+            box-shadow: 0 10px 30px rgba(255, 0, 60, 0.1);
+        }
+        .cat-img-wrapper {
+            height: 180px;
+            overflow: hidden;
+            position: relative;
+        }
+        .cat-img-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.6s ease;
+        }
+        .cat-card:hover .cat-img-wrapper img {
+            transform: scale(1.1);
+        }
+        .cat-overlay {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: linear-gradient(to bottom, transparent, black);
+        }
+        .cat-content {
+            padding: 20px;
+            position: relative;
+        }
+        .cat-icon {
+            position: absolute;
+            top: -25px;
+            right: 20px;
+            width: 50px;
+            height: 50px;
+            background: var(--neon-red);
+            color: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem;
+            border-radius: 50%;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.5);
+        }
+        .cat-title {
+            font-family: 'Russo One';
+            font-size: 1.2rem;
+            margin-bottom: 5px;
+            color: white;
+        }
+        .cat-count {
+            font-size: 0.8rem;
+            color: #666;
+            margin-bottom: 15px;
+            display: block;
+        }
+        .cat-btn {
+            display: inline-block;
+            color: var(--neon-red);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            font-family: 'Orbitron';
+        }
+        .cat-btn:hover { text-decoration: underline; }
+
+        /* --- 10. FEATURED ASSET (BIG BANNER) --- */
+        .featured-section {
+            margin-top: 100px;
+            position: relative;
+        }
+        .featured-card {
+            height: 500px;
+            border-radius: 20px;
+            position: relative;
+            overflow: hidden;
+            display: flex;
+            align-items: flex-end;
+            padding: 50px;
+            /* Placeholder Background */
+            background: linear-gradient(rgba(0,0,0,0.3), rgba(5,5,5,1)), url('assassins-creed-3840x2160-16786.jpeg');
+            background-size: cover;
+            background-position: center;
+            border: 1px solid #333;
+        }
+        .featured-content {
+            max-width: 600px;
+            z-index: 2;
+        }
+        .featured-tag {
+            background: var(--neon-red);
+            color: white;
+            padding: 5px 10px;
+            font-family: 'Orbitron';
+            font-size: 0.8rem;
+            border-radius: 4px;
+            margin-bottom: 15px;
+            display: inline-block;
+        }
+        .featured-content h2 {
+            font-family: 'Russo One';
+            font-size: 3rem;
+            line-height: 1.1;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+        .play-btn {
+            width: 70px;
+            height: 70px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border: 2px solid white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            font-size: 1.5rem;
+            transition: 0.3s;
+            margin-bottom: 20px;
+            animation: pulseBtn 2s infinite;
+        }
+        .play-btn:hover {
+            background: var(--neon-red);
+            border-color: var(--neon-red);
+            transform: scale(1.1);
+        }
+
+        /* --- 11. SOFTWARE STRIP --- */
+        .software-strip {
+            margin-top: 100px;
+            padding: 60px 0;
+            background: linear-gradient(90deg, var(--panel-black) 0%, transparent 50%, var(--panel-black) 100%);
+            text-align: center;
+        }
+        .software-logos {
+            display: flex;
+            justify-content: center;
+            gap: 50px;
+            flex-wrap: wrap;
+            margin-top: 40px;
+            opacity: 0.6;
+        }
+        .software-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            transition: 0.3s;
+        }
+        .software-item:hover {
+            transform: translateY(-5px);
+            opacity: 1;
+            color: var(--neon-red);
+        }
+        .software-item i {
+            font-size: 2.5rem;
+        }
+        .software-item span {
+            font-family: 'Orbitron';
+            font-size: 0.8rem;
+        }
+
+        /* --- 12. FOOTER --- */
+        footer {
+            background: #000;
+            padding: 80px 20px 20px;
+            border-top: 1px solid #222;
+            margin-top: 100px;
+        }
+        .footer-grid {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1.5fr;
+            gap: 40px;
+        }
+        .footer-col h4 {
+            font-family: 'Russo One';
+            color: white;
+            margin-bottom: 25px;
+            font-size: 1.2rem;
+        }
+        .footer-col p {
+            color: #666;
+            line-height: 1.6;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+        .footer-links li {
+            list-style: none;
+            margin-bottom: 12px;
+        }
+        .footer-links a {
+            color: #888;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: 0.3s;
+        }
+        .footer-links a:hover {
+            color: var(--neon-red);
+            padding-left: 5px;
+        }
+        .newsletter input {
+            width: 100%;
+            padding: 15px;
+            background: #111;
+            border: 1px solid #333;
+            color: white;
+            margin-bottom: 15px;
+            font-family: 'Roboto';
+        }
+        .newsletter button {
+            width: 100%;
+            padding: 15px;
+            background: var(--neon-red);
+            color: white;
+            border: none;
+            font-family: 'Orbitron';
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .newsletter button:hover { background: white; color: black; }
+        .footer-bottom {
+            text-align: center;
+            margin-top: 60px;
+            padding-top: 20px;
+            border-top: 1px solid #111;
+            color: #444;
+            font-size: 0.8rem;
+        }
+
+        /* --- ANIMATIONS --- */
+        @keyframes loadBar { to { width: 100%; } }
+        @keyframes pulseText { from { text-shadow: 0 0 5px var(--neon-red); } to { text-shadow: 0 0 20px var(--neon-red), 0 0 40px var(--neon-red); } }
+        @keyframes gridMove { from { background-position: 0 0; } to { background-position: 0 50px; } }
+        @keyframes scrollLeft { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeInDown { from { opacity: 0; transform: translateY(-30px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes pulseBtn { 0% { box-shadow: 0 0 0 0 rgba(255, 0, 60, 0.7); } 70% { box-shadow: 0 0 0 20px rgba(255, 0, 60, 0); } 100% { box-shadow: 0 0 0 0 rgba(255, 0, 60, 0); } }
+
+        /* Utility for Scroll Reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(50px);
+            transition: all 0.8s ease;
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .footer-grid { grid-template-columns: 1fr 1fr; }
+            h1 { font-size: 3.5rem; }
+            .hero-floating-card { display: none; } /* Hide 3D bg on smaller screens */
+            .nav-links { display: none; } /* Simplified for demo */
+        }
+        @media (max-width: 768px) {
+            .stats-section { flex-direction: column; margin-top: 0; }
+            .stat-box { border-right: none; border-bottom: 1px solid #333; }
+            .footer-grid { grid-template-columns: 1fr; }
+            .featured-card { height: 400px; padding: 30px; }
+            .featured-content h2 { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor" id="cursor"></div>
+
+    <!-- Noise Texture Overlay -->
+    <div class="noise-overlay"></div>
+
+    <!-- Preloader -->
+    <div id="preloader">
+        <div class="loader-logo">EDITORS HUB</div>
+        <div class="loader-bar">
+            <div class="loader-progress"></div>
+        </div>
+        <p style="margin-top:10px; font-family:'Orbitron'; font-size: 0.8rem; color:#555;">INITIALIZING ASSETS...</p>
+    </div>
+
+    <!-- Dynamic Background -->
+    <div class="bg-container">
+        <div class="grid-overlay"></div>
+    </div>
+
+    <!-- Navigation -->
+    <nav>
+        <a href="#" class="nav-logo">EDITORS <span>HUB</span></a>
+        <div class="nav-links">
+            <a href="try.html" class="active">Home</a>
+            <a href="Clips.html">Clips</a>
+            <a href="softwares.html">Softwares</a>
+            <a href="Sfx.html">SFX</a>
+            <a href="GreenScreen.html">GreenScreen</a>
+            <a href="stuff.html">Other stuff</a>
+        </div>
+        <button class="nav-btn">Join Discord</button>
+    </nav>
+
+    <!-- Hero Section -->
+    <header>
+        <div class="hero-3d-container">
+            <!-- Background floating cards -->
+            <div class="hero-floating-card" style="background-image: url('marvels-spider-man-4096x1738-13276.jpeg');"></div>
+            <div class="hero-floating-card" style="background-image: url('wp8879443-4k-phone-cars-wallpapers.jpg');"></div>
+            <div class="hero-floating-card" style="background-image: url('wp6136427-fight-club-phone-wallpapers.png');"></div>
+            
+        </div>
+
+        <div class="hero-badge">V 2.0 UPDATED</div>
+        <div class="glitch-wrapper">
+            <h1>Create <span class="h1-red">Masterpieces</span><br>Limitless Editing.</h1>
+        </div>
+        <p class="hero-desc">The ultimate collection of 4K clips, SFX, VFX, and software presets for the next generation of creators.</p>
+        
+        <div class="hero-btns">
+            <a href="#" class="btn-primary">JOIN DISCORD</a>
+            <a href="#" class="btn-secondary">JOIN YT</a>
+        </div>
+    </header>
+
+    <!-- Stats Counter -->
+    <div class="stats-section reveal">
+        <div class="stat-box">
+            <span class="stat-number" data-target="15000">0</span>
+            <span class="stat-label">4K Clips</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" data-target="850">0</span>
+            <span class="stat-label">Sound FX</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" data-target="1200">0</span>
+            <span class="stat-label">Projects</span>
+        </div>
+        <div class="stat-box">
+            <span class="stat-number" data-target="50">0</span>
+            <span class="stat-label">Contributors</span>
+        </div>
+    </div>
+
+    <!-- Marquee -->
+    <div class="marquee-container">
+        <div class="marquee-content">
+            <!-- Duplicated content for seamless loop -->
+            <div class="marquee-item"><i class="fas fa-fire"></i> CLIPS <span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-bolt"></i> SFX <span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-gamepad"></i>OVERLAYS <span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-film"></i> GREEN SCREEN EFFECTS<span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-users"></i> JOIN THE DISCORD <span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-fire"></i> NEW ANIME PACKS ADDED <span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-bolt"></i> MOVIES TRAILER<span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-gamepad"></i> GAMING TWIXTORS <span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-film"></i> CAR TWIXTORS <span>•</span></div>
+            <div class="marquee-item"><i class="fas fa-users"></i> SUBSCRIBE TO OUR YT <span>•</span></div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-container">
+        
+        <!-- Categories -->
+        <div class="section-header reveal">
+            <div>
+                <h2>Browse Categories</h2>
+                <p>Find exactly what you need for your next edit.</p>
+            </div>
+            <a href="#" class="view-all">View All <i class="fas fa-arrow-right"></i></a>
+        </div>
+
+        <div class="category-grid">
+            <!-- Card 1 -->
+            <div class="cat-card reveal">
+                <div class="cat-img-wrapper">
+                    <img src="tanjiro-kamado-3840x2160-9324.jpg" alt="CLIPS">
+                    <div class="cat-overlay"></div>
+                </div>
+                <div class="cat-content">
+                    <div class="cat-icon"><i class="fas fa-dragon"></i></div>
+                    <h3 class="cat-title">CLIPS</h3>
+                    <span class="cat-count">4,200+ Files</span>
+                    <a href="Clips.html" class="cat-btn">Explore <i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+            <!-- Card 2 -->
+            <div class="cat-card reveal">
+                <div class="cat-img-wrapper">
+                    <img src="wp8406922-hd-desktop-music-wallpapers.jpg" alt="SFX">
+                    <div class="cat-overlay"></div>
+                </div>
+                <div class="cat-content">
+                    <div class="cat-icon"><i class="fas fa-gamepad"></i></div>
+                    <h3 class="cat-title">SFX</h3>
+                    <span class="cat-count">8,500+ Files</span>
+                    <a href="Sfx.html" class="cat-btn">Explore <i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+            <!-- Card 3 -->
+            <div class="cat-card reveal">
+                <div class="cat-img-wrapper">
+                    <img src="bmw-m4-cs-edition-3840x2160-21634.jpg" alt="greenscreen">
+                    <div class="cat-overlay"></div>
+                </div>
+                <div class="cat-content">
+                    <div class="cat-icon"><i class="fas fa-wave-square"></i></div>
+                    <h3 class="cat-title">GREEN SCREEN</h3>
+                    <span class="cat-count">1,200+ EFFECTS</span>
+                    <a href="GreenScreen.html" class="cat-btn">Explore <i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+            <!-- Card 4 -->
+            <div class="cat-card reveal">
+                <div class="cat-img-wrapper">
+                    <img src="uwp4401461.png" alt="free store">
+                    <div class="cat-overlay"></div>
+                </div>
+                <div class="cat-content">
+                    <div class="cat-icon"><i class="fas fa-ghost"></i></div>
+                    <h3 class="cat-title">FREE STORE</h3>
+                    <span class="cat-count">50+ APPS</span>
+                    <a href="softwares.html" class="cat-btn">Explore <i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+            <!-- Card 5 -->
+            <div class="cat-card reveal">
+                <div class="cat-img-wrapper">
+                    <img src="https://images.unsplash.com/photo-1492619375914-88005aa9e8fb?q=80&w=1000" alt="Other Stuff">
+                    <div class="cat-overlay"></div>
+                </div>
+                <div class="cat-content">
+                    <div class="cat-icon"><i class="fas fa-plane"></i></div>
+                    <h3 class="cat-title">OTHER STUFF</h3>
+                    <span class="cat-count">2,100+ Files</span>
+                    <a href="stuff.html" class="cat-btn">Explore <i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+            <!-- Card 6 -->
+             <div class="cat-card reveal">
+                <div class="cat-img-wrapper">
+                    <img src="Дизайн.jpg" alt="ae">
+                    <div class="cat-overlay"></div>
+                </div>
+                <div class="cat-content">
+                    <div class="cat-icon"><i class="fas fa-bolt"></i></div>
+                    <h3 class="cat-title">AE RESOURCE</h3>
+                    <span class="cat-count">2,100+ Files</span>
+                    <a href="ae.html" class="cat-btn">Explore <i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+             <div class="cat-card reveal">
+                <div class="cat-img-wrapper">
+                    <img src="𝘈𝘭𝘪𝘨𝘩𝘵 𝘔𝘰𝘵𝘪𝘰𝘯 𝘓𝘰𝘨𝘰 𝘋𝘢𝘳𝘬 𝘎𝘳𝘦𝘦𝘯.jpg" alt="am">
+                    <div class="cat-overlay"></div>
+                </div>
+                <div class="cat-content">
+                    <div class="cat-icon"><i class="fas fa-search"></i></div>
+                    <h3 class="cat-title">AM RESOURCE</h3>
+                    <span class="cat-count">2,100+ Files</span>
+                    <a href="am.html" class="cat-btn">Explore <i class="fas fa-chevron-right"></i></a>
+                </div>
+            </div>
+            
+        </div>
+            
+
+        <!-- Featured Banner -->
+        <div class="featured-section reveal">
+            <div class="featured-card">
+                <div class="featured-content">
+                    <span class="featured-tag">EDITORS PICK</span>
+                    <a href="#" class="play-btn"><i class="fas fa-play"></i></a>
+                    <h2>Assassins-creed<br>Atmosphere Pack</h2>
+                    <p style="color: #ccc; margin-bottom: 20px;">Includes  4K clip  Perfect for  edits.</p>
+                    <a href="#" class="btn-primary">Download Now</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Software Strip -->
+        <div class="software-strip reveal">
+            <h2 style="font-family: 'Russo One'; text-transform: uppercase;">Supported Software</h2>
+            <div class="software-logos">
+                <div class="software-item"><i class="fab fa-adobe"></i><span>After Effects</span></div>
+                <div class="software-item"><i class="fas fa-film"></i><span>Premiere Pro</span></div>
+                <div class="software-item"><i class="fas fa-mobile-alt"></i><span>CapCut</span></div>
+                <div class="software-item"><i class="fas fa-magic"></i><span>Alight Motion</span></div>
+                <div class="software-item"><i class="fab fa-apple"></i><span>Final Cut</span></div>
+                <div class="software-item"><i class="fab fa-windows"></i><span>DaVinci Resolve</span></div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-grid">
+            <div class="footer-col">
+                <a href="#" class="nav-logo" style="margin-bottom: 20px; display: block;">EDITORS <span>HUB</span></a>
+                <p>The premier destination for high-quality editing resources. We empower creators to tell better stories through premium assets and community support.</p>
+                <div style="display: flex; gap: 15px;">
+                    <a href="#" style="color:white; font-size: 1.2rem;"><i class="fab fa-youtube"></i></a>
+                    <a href="#" style="color:white; font-size: 1.2rem;"><i class="fab fa-instagram"></i></a>
+                    <a href="#" style="color:white; font-size: 1.2rem;"><i class="fab fa-twitter"></i></a>
+                </div>
+            </div>
+            <div class="footer-col">
+                <h4>Quick Links</h4>
+                <ul class="footer-links">
+                    <li><a href="#">Home</a></li>
+                    <li><a href="#">Pricing</a></li>
+                    <li><a href="#">Submit Assets</a></li>
+                    <li><a href="#">Become a Partner</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Support</h4>
+                <ul class="footer-links">
+                    <li><a href="#">Help Center</a></li>
+                    <li><a href="#">Terms of Service</a></li>
+                    <li><a href="#">Privacy Policy</a></li>
+                    <li><a href="#">Contact Us</a></li>
+                </ul>
+            </div>
+            <div class="footer-col">
+                <h4>Newsletter</h4>
+                <p>Get the latest assets delivered to your inbox.</p>
+                <div class="newsletter">
+                    <input type="email" placeholder="Enter your email">
+                    <button>Subscribe</button>
+                </div>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            &copy; 2026 Editors Hub. All Rights Reserved. Designed by YASH FX.
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. PRELOADER ---
+        window.addEventListener('load', () => {
+            const preloader = document.getElementById('preloader');
+            setTimeout(() => {
+                preloader.style.opacity = '0';
+                setTimeout(() => {
+                    preloader.style.display = 'none';
+                }, 500);
+            }, 1500); // Wait 1.5s
+        });
+
+        // --- 2. CUSTOM CURSOR ---
+        const cursor = document.getElementById('cursor');
+        document.addEventListener('mousemove', (e) => {
+            cursor.style.left = e.clientX + 'px';
+            cursor.style.top = e.clientY + 'px';
+        });
+
+        // Add hover effect to clickable elements
+        const clickables = document.querySelectorAll('a, button, .cat-card');
+        clickables.forEach(el => {
+            el.addEventListener('mouseenter', () => cursor.classList.add('hovered'));
+            el.addEventListener('mouseleave', () => cursor.classList.remove('hovered'));
+        });
+
+        // --- 3. SCROLL REVEAL ANIMATION ---
+        const revealElements = document.querySelectorAll('.reveal');
+
+        const revealOnScroll = () => {
+            const windowHeight = window.innerHeight;
+            const elementVisible = 150;
+
+            revealElements.forEach((reveal) => {
+                const elementTop = reveal.getBoundingClientRect().top;
+                if (elementTop < windowHeight - elementVisible) {
+                    reveal.classList.add('active');
+                }
+            });
+        }
+
+        window.addEventListener('scroll', revealOnScroll);
+        // Trigger once on load
+        revealOnScroll();
+
+        // --- 4. NUMBER COUNTER ANIMATION ---
+        const counters = document.querySelectorAll('.stat-number');
+        let hasCounted = false;
+
+        const startCounters = () => {
+            if (hasCounted) return;
+            const statsSection = document.querySelector('.stats-section');
+            const sectionPos = statsSection.getBoundingClientRect().top;
+            const screenPos = window.innerHeight / 1.3;
+
+            if (sectionPos < screenPos) {
+                hasCounted = true;
+                counters.forEach(counter => {
+                    const target = +counter.getAttribute('data-target');
+                    const increment = target / 100; // Speed
+
+                    const updateCount = () => {
+                        const count = +counter.innerText;
+                        if (count < target) {
+                            counter.innerText = Math.ceil(count + increment);
+                            setTimeout(updateCount, 20);
+                        } else {
+                            counter.innerText = target.toLocaleString() + "+";
+                        }
+                    };
+                    updateCount();
+                });
+            }
+        };
+
+        window.addEventListener('scroll', startCounters);
+
+        // --- 5. 3D TILT FOR HERO BACKGROUND CARDS ---
+        const heroCards = document.querySelectorAll('.hero-floating-card');
+        const header = document.querySelector('header');
+
+        if(header && window.innerWidth > 1024) {
+            header.addEventListener('mousemove', (e) => {
+                const x = (window.innerWidth / 2 - e.pageX) / 25;
+                const y = (window.innerHeight / 2 - e.pageY) / 25;
+
+                heroCards.forEach((card, index) => {
+                    // Parallax effect with different speeds
+                    const speed = (index + 1) * 2;
+                    card.style.transform = `translateX(${x * speed}px) translateY(${y * speed}px) rotateY(${x}deg)`;
+                });
+            });
+        }
+    </script>
+</body>
+</html>

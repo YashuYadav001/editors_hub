@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AE Hub | Ultimate Preset Store</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;500;700;900&family=Space+Grotesk:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- 1. CORE VARIABLES (NEW THEME) --- */
+        :root {
+            --bg-void: #030304;
+            --bg-panel: #0a0a0c;
+            --primary: #00f2ff; /* Electric Cyan */
+            --secondary: #ff0055; /* Neon Pink */
+            --accent: #7000ff; /* Deep Purple */
+            --text-main: #ffffff;
+            --text-muted: #8888aa;
+            --glass: rgba(20, 20, 25, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --card-hover: rgba(255, 255, 255, 0.03);
+            --gradient-main: linear-gradient(135deg, var(--primary), var(--accent));
+            --glow: 0 0 20px rgba(0, 242, 255, 0.3);
+            --transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none; /* Custom cursor */
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            overflow-x: hidden;
+        }
+
+        /* --- 2. CUSTOM CURSOR (SMOOTHER) --- */
+        .cursor-dot,
+        .cursor-outline {
+            position: fixed;
+            top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .cursor-dot {
+            width: 8px; height: 8px;
+            background-color: var(--primary);
+        }
+        .cursor-outline {
+            width: 40px; height: 40px;
+            border: 1px solid var(--primary);
+            transition: width 0.2s, height 0.2s, background-color 0.2s;
+        }
+        body:hover .cursor-outline.hovered {
+            width: 60px; height: 60px;
+            background-color: rgba(0, 242, 255, 0.1);
+            border-color: transparent;
+            backdrop-filter: blur(2px);
+        }
+
+        /* --- 3. AMBIENT BACKGROUND --- */
+        .ambient-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -2;
+            background: 
+                radial-gradient(circle at 15% 50%, rgba(112, 0, 255, 0.08), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(0, 242, 255, 0.08), transparent 25%);
+        }
+        .grid-lines {
+            position: fixed;
+            width: 100%; height: 100%;
+            background-image: 
+                linear-gradient(var(--glass-border) 1px, transparent 1px),
+                linear-gradient(90deg, var(--glass-border) 1px, transparent 1px);
+            background-size: 60px 60px;
+            z-index: -1;
+            mask-image: radial-gradient(circle at center, black 40%, transparent 100%);
+        }
+
+        /* --- 4. NAVIGATION (GLASS) --- */
+        nav {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 1200px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 30px;
+            background: rgba(10, 10, 12, 0.7);
+            backdrop-filter: blur(15px);
+            border: 1px solid var(--glass-border);
+            border-radius: 100px;
+            z-index: 1000;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        .logo {
+            font-family: 'Space Grotesk';
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: white;
+            text-decoration: none;
+            letter-spacing: -1px;
+        }
+        .logo span { color: var(--primary); }
+        .nav-links { display: flex; gap: 30px; }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: 0.3s;
+            position: relative;
+        }
+        .nav-links a:hover { color: white; }
+        .nav-links a::after {
+            content: ''; position: absolute; bottom: -5px; left: 0; width: 0; height: 2px;
+            background: var(--gradient-main); transition: 0.3s;
+        }
+        .nav-links a:hover::after { width: 100%; }
+        .nav-btn {
+            padding: 10px 25px;
+            background: var(--gradient-main);
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-weight: 700;
+            text-decoration: none;
+            font-size: 0.9rem;
+            transition: var(--transition);
+        }
+        .nav-btn:hover {
+            box-shadow: 0 0 25px rgba(0, 242, 255, 0.5);
+            transform: translateY(-2px);
+        }
+
+        /* --- 5. HERO SECTION --- */
+        header {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 20px;
+            position: relative;
+        }
+        .hero-badge {
+            padding: 8px 16px;
+            background: rgba(255, 0, 85, 0.1);
+            border: 1px solid var(--secondary);
+            border-radius: 50px;
+            color: var(--secondary);
+            font-size: 0.8rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 25px;
+            box-shadow: 0 0 15px rgba(255, 0, 85, 0.2);
+        }
+        .hero-title {
+            font-family: 'Space Grotesk';
+            font-size: clamp(3rem, 8vw, 6rem);
+            font-weight: 900;
+            line-height: 1;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+        }
+        .gradient-text {
+            background: var(--gradient-main);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            position: relative;
+            display: inline-block;
+        }
+        .hero-subtitle {
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            max-width: 600px;
+            margin-bottom: 40px;
+            line-height: 1.6;
+        }
+        .hero-actions { display: flex; gap: 20px; }
+        .btn-main {
+            padding: 15px 40px;
+            background: white;
+            color: black;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 700;
+            transition: var(--transition);
+        }
+        .btn-main:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(255,255,255,0.4);
+        }
+        .btn-outline {
+            padding: 15px 40px;
+            background: transparent;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: white;
+            text-decoration: none;
+            border-radius: 50px;
+            font-weight: 700;
+            transition: var(--transition);
+        }
+        .btn-outline:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+        }
+
+        /* --- 6. STATS (MINIMAL) --- */
+        .stats-bar {
+            position: absolute;
+            bottom: 0;
+            width: 100%;
+            display: flex;
+            justify-content: space-around;
+            padding: 30px;
+            background: linear-gradient(to top, var(--bg-void), transparent);
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+        .stat-item { text-align: center; }
+        .stat-num { display: block; font-family: 'Space Grotesk'; font-size: 2rem; font-weight: 700; color: white; }
+        .stat-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+
+        /* --- 7. RESOURCE GRID (3D CARDS) --- */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 100px 20px;
+        }
+        
+        .section-header { margin-bottom: 60px; text-align: center; }
+        .section-title { font-family: 'Space Grotesk'; font-size: 3rem; margin-bottom: 15px; }
+        .section-desc { color: var(--text-muted); max-width: 500px; margin: 0 auto; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 40px;
+            perspective: 1000px; /* Essential for 3D tilt */
+        }
+
+        .card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            overflow: hidden;
+            position: relative;
+            transition: transform 0.1s; /* Fast for JS tilt */
+            transform-style: preserve-3d;
+            height: 450px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        /* Inner elements to pop out in 3D */
+        .card-content { transform: translateZ(30px); height: 100%; display: flex; flex-direction: column; }
+
+        .card-image {
+            height: 60%;
+            width: 100%;
+            object-fit: cover;
+            border-bottom: 1px solid var(--glass-border);
+            transition: 0.5s;
+            position: relative;
+        }
+        .card:hover .card-image { transform: scale(1.05); }
+        
+        .card-overlay {
+            position: absolute;
+            top: 15px; right: 15px;
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            padding: 5px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            font-size: 0.75rem;
+            color: var(--primary);
+            font-weight: bold;
+        }
+
+        .card-info { padding: 25px; flex-grow: 1; display: flex; flex-direction: column; }
+        .card-title { font-family: 'Space Grotesk'; font-size: 1.5rem; margin-bottom: 10px; color: white; }
+        .card-desc { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px; line-height: 1.5; }
+        
+        .card-tags { display: flex; gap: 10px; margin-top: auto; flex-wrap: wrap; }
+        .tag {
+            font-size: 0.7rem; padding: 4px 10px;
+            background: rgba(255,255,255,0.05);
+            border-radius: 4px; color: #aaa;
+        }
+
+        /* Glow effect on hover container */
+        .card::before {
+            content: ''; position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            border-radius: 20px;
+            padding: 1px;
+            background: linear-gradient(45deg, transparent, var(--primary), transparent);
+            -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+            -webkit-mask-composite: xor;
+            mask-composite: exclude;
+            opacity: 0;
+            transition: 0.5s;
+        }
+        .card:hover::before { opacity: 1; }
+
+        /* --- 8. FEATURED BANNER (GLITCH STYLE) --- */
+        .featured {
+            margin-top: 100px;
+            position: relative;
+            border-radius: 30px;
+            overflow: hidden;
+            height: 500px;
+            display: flex;
+            align-items: center;
+            padding: 60px;
+            border: 1px solid var(--glass-border);
+        }
+        .featured-bg {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop') center/cover;
+            opacity: 0.4;
+            transition: 0.5s;
+        }
+        .featured:hover .featured-bg { opacity: 0.6; transform: scale(1.03); }
+        .featured-content { position: relative; z-index: 2; max-width: 600px; }
+        .f-tag { color: var(--primary); font-weight: 700; letter-spacing: 2px; margin-bottom: 15px; display: block; }
+        .f-title { font-size: 3.5rem; font-family: 'Space Grotesk'; font-weight: 700; line-height: 1.1; margin-bottom: 20px; text-transform: uppercase; }
+        .f-text { color: #ccc; margin-bottom: 30px; font-size: 1.1rem; }
+        .btn-glow {
+            display: inline-block; padding: 15px 40px;
+            background: transparent;
+            border: 1px solid var(--primary);
+            color: var(--primary);
+            text-transform: uppercase; font-weight: 700;
+            text-decoration: none; letter-spacing: 1px;
+            box-shadow: 0 0 10px rgba(0, 242, 255, 0.1);
+            transition: 0.3s;
+        }
+        .btn-glow:hover {
+            background: var(--primary); color: black;
+            box-shadow: 0 0 30px rgba(0, 242, 255, 0.6);
+        }
+
+        /* --- 9. FOOTER --- */
+        footer {
+            margin-top: 150px;
+            border-top: 1px solid var(--glass-border);
+            padding: 80px 20px 40px;
+            background: #020203;
+        }
+        .footer-content {
+            max-width: 1200px; margin: 0 auto;
+            display: grid; grid-template-columns: 2fr 1fr 1fr;
+            gap: 50px;
+        }
+        .f-col h3 { color: white; font-family: 'Space Grotesk'; margin-bottom: 20px; }
+        .f-col p { color: var(--text-muted); line-height: 1.6; font-size: 0.9rem; margin-bottom: 20px; }
+        .socials a {
+            color: white; margin-right: 15px; font-size: 1.2rem; transition: 0.3s;
+        }
+        .socials a:hover { color: var(--primary); }
+        .f-links a { display: block; color: var(--text-muted); text-decoration: none; margin-bottom: 10px; transition: 0.3s; font-size: 0.9rem; }
+        .f-links a:hover { color: white; padding-left: 5px; }
+        .copyright { text-align: center; margin-top: 60px; color: #444; font-size: 0.8rem; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .reveal { opacity: 0; transition: 1s ease; }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        /* Responsive */
+        @media(max-width: 768px) {
+            .hero-title { font-size: 2.5rem; }
+            .nav-links { display: none; }
+            .stats-bar { position: relative; bottom: auto; margin-top: 50px; }
+            .footer-content { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Ambient Backgrounds -->
+    <div class="ambient-bg"></div>
+    <div class="grid-lines"></div>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- Navigation -->
+    <nav>
+        <a href="#" class="logo">AE <span>HUB</span></a>
+        <div class="nav-links">
+            <a href="#">Packs</a>
+            <a href="#">Plugins</a>
+            <a href="#">Tutorials</a>
+            <a href="#">Community</a>
+        </div>
+        <a href="#" class="nav-btn">Join Pro</a>
+    </nav>
+
+    <!-- Hero Section -->
+    <header>
+        <div class="hero-badge">V 3.0 Now Available</div>
+        <h1 class="hero-title">After Effects <br><span class="gradient-text">Ultimate Resource</span></h1>
+        <p class="hero-subtitle">Premium Shake Presets, Seamless Transitions, and Kinetic Typography packs designed for professional motion graphics artists.</p>
+        
+        <div class="hero-actions">
+            <a href="#packs" class="btn-main">Browse Packs</a>
+            <a href="#" class="btn-outline">Watch Demo</a>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-num">50+</span>
+                <span class="stat-label">Preset Bundles</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-num">2k+</span>
+                <span class="stat-label">Transitions</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-num">4k</span>
+                <span class="stat-label">Elements</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-num">Free</span>
+                <span class="stat-label">Weekly Drops</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <div class="container" id="packs">
+        
+        <div class="section-header reveal">
+            <h2 class="section-title">Trending Packs</h2>
+            <p class="section-desc">Hand-picked high-performance assets to speed up your workflow.</p>
+        </div>
+
+        <div class="grid">
+            
+            <!-- CARD 1: SHAKE PACK -->
+            <div class="card tilt-card reveal">
+                <div class="card-content">
+                    <div class="card-image-container">
+                        <img src="https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=1000&auto=format&fit=crop" alt="Shake Pack" class="card-image">
+                        <div class="card-overlay">HOT</div>
+                    </div>
+                    <div class="card-info">
+                        <h3 class="card-title">Impact Shake Pack</h3>
+                        <p class="card-desc">20+ professional camera shake presets for action edits and sports montages. One-click drag & drop.</p>
+                        <div class="card-tags">
+                            <span class="tag">.FFX</span>
+                            <span class="tag">No Keyframes</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 2: TRANSITIONS -->
+            <div class="card tilt-card reveal">
+                <div class="card-content">
+                    <div class="card-image-container">
+                        <img src="https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=1000&auto=format&fit=crop" alt="Transitions" class="card-image">
+                        <div class="card-overlay">BEST SELLER</div>
+                    </div>
+                    <div class="card-info">
+                        <h3 class="card-title">Cyber Glitch Transitions</h3>
+                        <p class="card-desc">Distortion, RGB split, and digital noise transitions. Perfect for gaming and tech edits.</p>
+                        <div class="card-tags">
+                            <span class="tag">Glitch</span>
+                            <span class="tag">4K Ready</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 3: TYPOGRAPHY -->
+            <div class="card tilt-card reveal">
+                <div class="card-content">
+                    <div class="card-image-container">
+                        <img src="https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=1000&auto=format&fit=crop" alt="Typography" class="card-image">
+                    </div>
+                    <div class="card-info">
+                        <h3 class="card-title">Kinetic Typography</h3>
+                        <p class="card-desc">Modern title animations. Includes minimal, bold, and animated text reveals for intros.</p>
+                        <div class="card-tags">
+                            <span class="text-color:var(--primary)">Text</span>
+                            <span class="tag">Opener</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 4: LUTS -->
+            <div class="card tilt-card reveal">
+                <div class="card-content">
+                    <div class="card-image-container">
+                        <img src="https://images.unsplash.com/photo-1534447677768-be436bb09401?q=80&w=1000&auto=format&fit=crop" alt="LUTS" class="card-image">
+                        <div class="card-overlay">UPDATED</div>
+                    </div>
+                    <div class="card-info">
+                        <h3 class="card-title">Cinematic LUTs</h3>
+                        <p class="card-desc">Give your footage a movie-grade look. Teal & Orange, Blockbuster, and Vintage film styles.</p>
+                        <div class="card-tags">
+                            <span class="tag">Color</span>
+                            <span class="tag">.CUBE</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 5: OVERLAYS -->
+            <div class="card tilt-card reveal">
+                <div class="card-content">
+                    <div class="card-image-container">
+                        <img src="https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=1000&auto=format&fit=crop" alt="Overlays" class="card-image">
+                    </div>
+                    <div class="card-info">
+                        <h3 class="card-title">Holographic Overlays</h3>
+                        <p class="card-desc">Futuristic HUD elements, scanning lines, and light leaks to add depth to your compositions.</p>
+                        <div class="card-tags">
+                            <span class="tag">VFX</span>
+                            <span class="tag">Sci-Fi</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CARD 6: SOUND -->
+            <div class="card tilt-card reveal">
+                <div class="card-content">
+                    <div class="card-image-container">
+                        <img src="https://images.unsplash.com/photo-1511379938547-c1f69419868d?q=80&w=1000&auto=format&fit=crop" alt="SFX" class="card-image">
+                    </div>
+                    <div class="card-info">
+                        <h3 class="card-title">Whoosh & Impact SFX</h3>
+                        <p class="card-desc">High fidelity sound effects designed to sync perfectly with the Shake and Transition packs.</p>
+                        <div class="card-tags">
+                            <span class="tag">Audio</span>
+                            <span class="tag">.WAV</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Featured Promo -->
+        <div class="featured reveal">
+            <div class="featured-bg"></div>
+            <div class="featured-content">
+                <span class="f-tag">MEGA BUNDLE</span>
+                <h2 class="f-title">Get Everything</h2>
+                <p class="f-text">Unlock all packs, transitions, and future updates with the Lifetime Pro Membership. Save over 80% today.</p>
+                <a href="#" class="btn-glow">Unlock Lifetime Access</a>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- Footer -->
+    <footer>
+        <div class="footer-content">
+            <div class="f-col">
+                <a href="#" class="logo">AE <span>HUB</span></a>
+                <p style="margin-top: 20px;">The ultimate marketplace for After Effects artists. We craft tools that define the visual standard of tomorrow.</p>
+                <div class="socials">
+                    <a href="#"><i class="fab fa-youtube"></i></a>
+                    <a href="#"><i class="fab fa-instagram"></i></a>
+                    <a href="#"><i class="fab fa-discord"></i></a>
+                    <a href="#"><i class="fab fa-twitter"></i></a>
+                </div>
+            </div>
+            <div class="f-col">
+                <h3>Explore</h3>
+                <div class="f-links">
+                    <a href="#">All Packs</a>
+                    <a href="#">Free Stuff</a>
+                    <a href="#">Plugins</a>
+                    <a href="#">Submit Asset</a>
+                </div>
+            </div>
+            <div class="f-col">
+                <h3>Company</h3>
+                <div class="f-links">
+                    <a href="#">License</a>
+                    <a href="#">Support</a>
+                    <a href="#">Terms</a>
+                    <a href="#">Contact</a>
+                </div>
+            </div>
+        </div>
+        <div class="copyright">
+            &copy; 2024 AE Hub Ultimate Edition. Designed for Motion.
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. CUSTOM CURSOR LOGIC ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+
+            // Dot follows instantly
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+
+            // Outline follows with slight delay (animation in CSS)
+            cursorOutline.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+
+        // Hover effects
+        const clickables = document.querySelectorAll('a, button, .card, .tag');
+        clickables.forEach(el => {
+            el.addEventListener('mouseenter', () => cursorOutline.classList.add('hovered'));
+            el.addEventListener('mouseleave', () => cursorOutline.classList.remove('hovered'));
+        });
+
+        // --- 2. 3D TILT EFFECT FOR CARDS ---
+        const cards = document.querySelectorAll('.tilt-card');
+
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left; // x position within the element
+                const y = e.clientY - rect.top;  // y position within the element
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                const rotateX = ((y - centerY) / centerY) * -10; // Max rotation deg
+                const rotateY = ((x - centerX) / centerX) * 10;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale3d(1, 1, 1)';
+            });
+        });
+
+        // --- 3. SCROLL REVEAL ---
+        const reveals = document.querySelectorAll('.reveal');
+
+        const revealOnScroll = () => {
+            const windowHeight = window.innerHeight;
+            const elementVisible = 100;
+
+            reveals.forEach((reveal) => {
+                const elementTop = reveal.getBoundingClientRect().top;
+                if (elementTop < windowHeight - elementVisible) {
+                    reveal.classList.add('active');
+                }
+            });
+        }
+
+        window.addEventListener('scroll', revealOnScroll);
+        // Trigger once
+        revealOnScroll();
+    </script>
+</body>
+</html>

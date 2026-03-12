@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>AM Hub | Alight Motion Ultimate</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Orbitron:wght@400;700;900&family=Teko:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        /* --- 1. CORE VARIABLES (RED THEME) --- */
+        :root {
+            --bg-void: #050000; /* Very dark red-tinted black */
+            --bg-panel: #0a0202;
+            --neon-red: #ff003c; /* The Alight Motion Primary */
+            --crimson-glow: #ff003c;
+            --accent-orange: #ff5e00;
+            --text-main: #ffffff;
+            --text-muted: #a0a0a0;
+            --glass: rgba(20, 5, 5, 0.7);
+            --glass-border: rgba(255, 0, 60, 0.2);
+            --gradient-main: linear-gradient(135deg, var(--neon-red), var(--accent-orange));
+            --transition: all 0.4s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none; /* Custom cursor */
+        }
+
+        body {
+            font-family: 'Teko', sans-serif; /* Tech/Gaming feel */
+            background-color: var(--bg-void);
+            color: var(--text-main);
+            overflow-x: hidden;
+            font-size: 18px;
+        }
+
+        /* --- 2. BACKGROUND FX --- */
+        .ambient-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -2;
+            background: radial-gradient(circle at 50% 50%, #1a0000 0%, #000000 70%);
+        }
+        .grid-bg {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background-image: 
+                linear-gradient(rgba(255, 0, 60, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 0, 60, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            perspective: 500px;
+            transform-style: preserve-3d;
+            animation: gridScroll 20s linear infinite;
+        }
+
+        /* --- 3. CUSTOM CURSOR (RED) --- */
+        .cursor-dot,
+        .cursor-outline {
+            position: fixed;
+            top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+        }
+        .cursor-dot {
+            width: 6px; height: 6px;
+            background-color: var(--neon-red);
+            box-shadow: 0 0 10px var(--neon-red);
+        }
+        .cursor-outline {
+            width: 35px; height: 35px;
+            border: 1px solid var(--neon-red);
+            transition: 0.15s;
+        }
+        body:hover .cursor-outline.hovered {
+            width: 50px; height: 50px;
+            background-color: rgba(255, 0, 60, 0.15);
+            border-color: transparent;
+            box-shadow: 0 0 15px var(--neon-red);
+        }
+
+        /* --- 4. NAVIGATION --- */
+        nav {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 1300px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 40px;
+            background: rgba(10, 0, 0, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 4px; /* Squarer corners for tech feel */
+            z-index: 1000;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.5);
+        }
+        .logo {
+            font-family: 'Russo One';
+            font-size: 1.8rem;
+            color: white;
+            text-decoration: none;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+        }
+        .logo span { color: var(--neon-red); text-shadow: 0 0 15px var(--neon-red); }
+        
+        .nav-links { display: flex; gap: 40px; }
+        .nav-links a {
+            text-decoration: none;
+            color: var(--text-muted);
+            font-family: 'Orbitron';
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: 0.3s;
+        }
+        .nav-links a:hover { color: var(--neon-red); text-shadow: 0 0 10px var(--neon-red); }
+
+        .nav-btn {
+            padding: 10px 30px;
+            background: transparent;
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+            font-family: 'Orbitron';
+            font-weight: bold;
+            text-transform: uppercase;
+            font-size: 0.8rem;
+            transition: 0.3s;
+        }
+        .nav-btn:hover {
+            background: var(--neon-red);
+            color: white;
+            box-shadow: 0 0 25px rgba(255, 0, 60, 0.6);
+        }
+
+        /* --- 5. HERO SECTION --- */
+        header {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            padding: 0 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        /* Glitchy Hero Text */
+        .hero-title {
+            font-family: 'Russo One';
+            font-size: clamp(3rem, 9vw, 7rem);
+            line-height: 0.9;
+            text-transform: uppercase;
+            position: relative;
+            z-index: 2;
+        }
+        .glitch-text {
+            color: white;
+            position: relative;
+        }
+        .glitch-text::before, .glitch-text::after {
+            content: attr(data-text);
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 100%;
+        }
+        .glitch-text::before {
+            left: 2px;
+            text-shadow: -1px 0 #ff00c1;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim 5s infinite linear alternate-reverse;
+        }
+        .glitch-text::after {
+            left: -2px;
+            text-shadow: -1px 0 #00fff9;
+            clip: rect(44px, 450px, 56px, 0);
+            animation: glitch-anim2 5s infinite linear alternate-reverse;
+        }
+        
+        .hero-subtitle {
+            font-family: 'Orbitron';
+            color: var(--neon-red);
+            font-size: 1.2rem;
+            letter-spacing: 3px;
+            margin-top: 20px;
+            margin-bottom: 40px;
+            opacity: 0.8;
+            text-transform: uppercase;
+        }
+
+        .hero-actions { display: flex; gap: 20px; z-index: 2; }
+        .btn-main {
+            padding: 15px 50px;
+            background: var(--gradient-main);
+            color: white;
+            text-decoration: none;
+            font-family: 'Orbitron';
+            font-weight: bold;
+            text-transform: uppercase;
+            clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%);
+            transition: 0.3s;
+            box-shadow: 0 0 30px rgba(255, 0, 60, 0.4);
+        }
+        .btn-main:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 50px rgba(255, 0, 60, 0.7);
+        }
+        .btn-outline {
+            padding: 15px 50px;
+            background: transparent;
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            text-decoration: none;
+            font-family: 'Orbitron';
+            font-weight: bold;
+            text-transform: uppercase;
+            transition: 0.3s;
+            clip-path: polygon(10% 0, 100% 0, 100% 70%, 90% 100%, 0 100%, 0 30%);
+        }
+        .btn-outline:hover {
+            border-color: var(--neon-red);
+            background: rgba(255, 0, 60, 0.1);
+        }
+
+        /* --- 6. STATS --- */
+        .stats-bar {
+            position: absolute;
+            bottom: 50px;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 60px;
+            padding: 20px;
+            background: linear-gradient(to top, #050000, transparent);
+            border-top: 1px solid var(--glass-border);
+        }
+        .stat-item { text-align: center; }
+        .stat-num { display: block; font-family: 'Orbitron'; font-size: 2.5rem; font-weight: 700; color: white; }
+        .stat-label { font-size: 0.9rem; color: var(--neon-red); text-transform: uppercase; letter-spacing: 1px; }
+
+        /* --- 7. RESOURCE GRID --- */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 120px 20px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .section-header { margin-bottom: 70px; text-align: center; }
+        .section-title { font-family: 'Russo One'; font-size: 4rem; color: white; margin-bottom: 10px; text-transform: uppercase; }
+        .section-title span { color: var(--neon-red); }
+        .section-desc { color: var(--text-muted); font-family: 'Orbitron'; font-size: 0.9rem; letter-spacing: 1px; max-width: 600px; margin: 0 auto; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 40px;
+            perspective: 1000px;
+        }
+
+        .card {
+            background: rgba(15, 5, 5, 0.6);
+            border: 1px solid rgba(255, 0, 60, 0.15);
+            border-radius: 2px; /* Techy sharp corners */
+            overflow: hidden;
+            position: relative;
+            transition: transform 0.1s;
+            transform-style: preserve-3d;
+            height: 480px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, rgba(255,0,60,0.1), transparent 40%);
+            opacity: 0;
+            transition: 0.3s;
+            pointer-events: none;
+        }
+        .card:hover::after { opacity: 1; }
+        .card:hover { border-color: var(--neon-red); }
+
+        .card-image-container {
+            height: 55%;
+            overflow: hidden;
+            position: relative;
+        }
+        .card-image {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: 0.5s;
+            filter: grayscale(40%) contrast(120%);
+        }
+        .card:hover .card-image {
+            transform: scale(1.1);
+            filter: grayscale(0%);
+        }
+        
+        .card-badge {
+            position: absolute;
+            top: 15px; left: 15px;
+            background: var(--neon-red);
+            color: black;
+            font-family: 'Orbitron';
+            font-weight: 900;
+            padding: 2px 8px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+        }
+
+        .card-content { padding: 25px; flex-grow: 1; display: flex; flex-direction: column; transform: translateZ(20px); }
+        .card-title { font-family: 'Russo One'; font-size: 1.8rem; margin-bottom: 5px; line-height: 1; color: white; }
+        .card-meta { color: var(--neon-red); font-size: 0.8rem; font-family: 'Orbitron'; margin-bottom: 15px; text-transform: uppercase; letter-spacing: 1px; }
+        .card-desc { color: #999; font-size: 0.95rem; line-height: 1.5; margin-bottom: 20px; font-family: 'Teko'; font-weight: 300; }
+        
+        .card-btn {
+            margin-top: auto;
+            align-self: flex-start;
+            color: white;
+            text-decoration: none;
+            border-bottom: 1px solid var(--neon-red);
+            padding-bottom: 2px;
+            font-family: 'Orbitron';
+            font-size: 0.8rem;
+            transition: 0.3s;
+            text-transform: uppercase;
+        }
+        .card-btn:hover { color: var(--neon-red); letter-spacing: 2px; }
+
+        /* --- 8. BANNER --- */
+        .promo-banner {
+            margin-top: 100px;
+            height: 400px;
+            background: url('https://images.unsplash.com/photo-1555680202-c86f0e12f086?q=80&w=2670&auto=format&fit=crop') center/cover;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-top: 2px solid var(--neon-red);
+            border-bottom: 2px solid var(--neon-red);
+        }
+        .banner-overlay {
+            position: absolute; inset: 0;
+            background: linear-gradient(90deg, #050000 0%, rgba(5,0,0,0.7) 50%, #050000 100%);
+        }
+        .banner-content { position: relative; z-index: 2; text-align: center; }
+        .banner-title { font-family: 'Russo One'; font-size: 3rem; color: white; margin-bottom: 10px; text-transform: uppercase; }
+        .banner-sub { color: var(--neon-red); font-family: 'Orbitron'; letter-spacing: 2px; margin-bottom: 30px; }
+
+        /* --- ANIMATIONS --- */
+        @keyframes gridScroll { from { transform: translateY(0); } to { transform: translateY(50px); } }
+        @keyframes glitch-anim {
+            0% { clip: rect(32px, 9999px, 12px, 0); }
+            5% { clip: rect(78px, 9999px, 94px, 0); }
+            10% { clip: rect(22px, 9999px, 6px, 0); }
+            100% { clip: rect(12px, 9999px, 66px, 0); }
+        }
+        @keyframes glitch-anim2 {
+            0% { clip: rect(12px, 9999px, 66px, 0); }
+            5% { clip: rect(82px, 9999px, 2px, 0); }
+            100% { clip: rect(42px, 9999px, 56px, 0); }
+        }
+
+        .reveal { opacity: 0; transform: translateY(50px); transition: 1s ease; }
+        .reveal.active { opacity: 1; transform: translateY(0); }
+
+        @media(max-width: 768px) {
+            .hero-title { font-size: 2.5rem; }
+            .stats-bar { position: relative; bottom: auto; flex-wrap: wrap; margin-top: 50px; gap: 20px; background: #0a0000; }
+            nav { width: 95%; padding: 15px 20px; }
+            .nav-links { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="ambient-bg"></div>
+    <div class="grid-bg"></div>
+
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <nav>
+        <a href="#" class="logo">AM <span>HUB</span></a>
+        <div class="nav-links">
+            <a href="#">Presets</a>
+            <a href="#">Plugins</a>
+            <a href="#">Mod</a>
+            <a href="#">Tutorials</a>
+        </div>
+        <a href="#" class="nav-btn">Join Discord</a>
+    </nav>
+
+    <header>
+        <div class="hero-subtitle">The #1 Source for Android Editors</div>
+        <h1 class="hero-title">
+            <span class="glitch-text" data-text="ALIGHT MOTION">ALIGHT MOTION</span><br>
+            <span style="font-size: 0.5em; color: white; letter-spacing: 5px;">ULTIMATE PACK</span>
+        </h1>
+        <p style="color: #aaa; max-width: 500px; margin-bottom: 40px; font-family: 'Orbitron'; font-size: 0.9rem;">
+            High-quality XML Presets, Velocity Projects, and Shake Effects designed specifically for Alight Motion Pro.
+        </p>
+        
+        <div class="hero-actions">
+            <a href="#presets" class="btn-main">Download Pack</a>
+            <a href="#" class="btn-outline">Watch Tutorial</a>
+        </div>
+
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-num">1.2k+</span>
+                <span class="stat-label">XML Presets</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-num">4k+</span>
+                <span class="stat-label">Elements</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-num">500+</span>
+                <span class="stat-label">Fonts</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-num">Daily</span>
+                <span class="stat-label">Updates</span>
+            </div>
+        </div>
+    </header>
+
+    <div class="container" id="presets">
+        
+        <div class="section-header reveal">
+            <h2 class="section-title">Trending <span>Resources</span></h2>
+            <p class="section-desc">Optimized for mobile. Low size, high impact. One-click imports.</p>
+        </div>
+
+        <div class="grid">
+            
+            <!-- CARD 1: SHAKE -->
+            <div class="card tilt-card reveal">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1614728263952-84ea256f9679?q=80&w=1000&auto=format&fit=crop" alt="Shake Preset" class="card-image">
+                    <div class="card-badge">Hot</div>
+                </div>
+                <div class="card-content">
+                    <h3 class="card-title">Impact Shake</h3>
+                    <div class="card-meta">XML Preset • v4.0+</div>
+                    <p class="card-desc">Intense camera shake effects for gaming edits and montages. Works with any video layer.</p>
+                    <a href="#" class="card-btn">Get XML <i class="fas fa-download"></i></a>
+                </div>
+            </div>
+
+            <!-- CARD 2: TRANSITIONS -->
+            <div class="card tilt-card reveal">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1550751827-4bd374c3f58b?q=80&w=1000&auto=format&fit=crop" alt="Transitions" class="card-image">
+                    <div class="card-badge">New</div>
+                </div>
+                <div class="card-content">
+                    <h3 class="card-title">Glitch Transition</h3>
+                    <div class="card-meta">XML Preset • 4K Ready</div>
+                    <p class="card-desc">Digital distortion, RGB split, and glitch wave transitions. Perfect for tech edits.</p>
+                    <a href="#" class="card-btn">Get XML <i class="fas fa-download"></i></a>
+                </div>
+            </div>
+
+            <!-- CARD 3: VELOCITY -->
+            <div class="card tilt-card reveal">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1518770660439-4636190af475?q=80&w=1000&auto=format&fit=crop" alt="Velocity" class="card-image">
+                </div>
+                <div class="card-content">
+                    <h3 class="card-title">Smooth Velocity</h3>
+                    <div class="card-meta">Project File • Speed Ramps</div>
+                    <p class="card-desc">Pre-keyframed speed ramp projects. Import your clips and render. Ultra smooth flow.</p>
+                    <a href="#" class="card-btn">Get Project <i class="fas fa-download"></i></a>
+                </div>
+            </div>
+
+            <!-- CARD 4: TYPOGRAPHY -->
+            <div class="card tilt-card reveal">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1561070791-2526d30994b5?q=80&w=1000&auto=format&fit=crop" alt="Text" class="card-image">
+                </div>
+                <div class="card-content">
+                    <h3 class="card-title">Neon Text</h3>
+                    <div class="card-meta">XML Preset • Kinetic</div>
+                    <p class="card-desc">Glowing cyberpunk text animations with editable layers. Just type and animate.</p>
+                    <a href="#" class="card-btn">Get XML <i class="fas fa-download"></i></a>
+                </div>
+            </div>
+
+            <!-- CARD 5: LUTS -->
+            <div class="card tilt-card reveal">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1000&auto=format&fit=crop" alt="LUTS" class="card-image">
+                    <div class="card-badge">Pro</div>
+                </div>
+                <div class="card-content">
+                    <h3 class="card-title">Cinematic LUTs</h3>
+                    <div class="card-meta">Filter • .cube files</div>
+                    <p class="card-desc">Moody, cinematic color grades. Teal & Orange, Vintage Film, and Cyberpunk vibes.</p>
+                    <a href="#" class="card-btn">Get LUTs <i class="fas fa-download"></i></a>
+                </div>
+            </div>
+
+            <!-- CARD 6: SFX -->
+            <div class="card tilt-card reveal">
+                <div class="card-image-container">
+                    <img src="https://images.unsplash.com/photo-1598488035139-bdbb2231ce04?q=80&w=1000&auto=format&fit=crop" alt="SFX" class="card-image">
+                </div>
+                <div class="card-content">
+                    <h3 class="card-title">Impact SFX</h3>
+                    <div class="card-meta">Audio • .mp3 / .wav</div>
+                    <p class="card-desc">Heavy bass hits, glitches, and whoosh sounds to match your edits perfectly.</p>
+                    <a href="#" class="card-btn">Get Audio <i class="fas fa-download"></i></a>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- PROMO BANNER -->
+        <div class="promo-banner reveal">
+            <div class="banner-overlay"></div>
+            <div class="banner-content">
+                <h2 class="banner-title">MEGA BUNDLE 2024</h2>
+                <p class="banner-sub">Unlock 5000+ Assets Instantly</p>
+                <a href="#" class="btn-main">Buy For $9.99</a>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- 1. CURSOR ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+
+        window.addEventListener('mousemove', (e) => {
+            cursorDot.style.left = `${e.clientX}px`;
+            cursorDot.style.top = `${e.clientY}px`;
+
+            cursorOutline.animate({
+                left: `${e.clientX}px`,
+                top: `${e.clientY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+
+        const clickables = document.querySelectorAll('a, button, .card');
+        clickables.forEach(el => {
+            el.addEventListener('mouseenter', () => cursorOutline.classList.add('hovered'));
+            el.addEventListener('mouseleave', () => cursorOutline.classList.remove('hovered'));
+        });
+
+        // --- 2. 3D TILT (More Aggressive for Gaming Feel) ---
+        const cards = document.querySelectorAll('.tilt-card');
+
+        cards.forEach(card => {
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                // Increased rotation for more impact
+                const rotateX = ((y - centerY) / centerY) * -15; 
+                const rotateY = ((x - centerX) / centerX) * 15;
+
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale(1.05)`;
+                
+                // Add a red sheen effect based on mouse position
+                card.style.boxShadow = `${-rotateY * 2}px ${rotateX * 2}px 30px rgba(255, 0, 60, 0.2)`;
+            });
+
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = 'perspective(1000px) rotateX(0) rotateY(0) scale(1)';
+                card.style.boxShadow = 'none';
+            });
+        });
+
+        // --- 3. SCROLL REVEAL ---
+        const reveals = document.querySelectorAll('.reveal');
+        const revealOnScroll = () => {
+            const windowHeight = window.innerHeight;
+            const elementVisible = 150;
+
+            reveals.forEach((reveal) => {
+                const elementTop = reveal.getBoundingClientRect().top;
+                if (elementTop < windowHeight - elementVisible) {
+                    reveal.classList.add('active');
+                }
+            });
+        }
+        window.addEventListener('scroll', revealOnScroll);
+        revealOnScroll();
+    </script>
+</body>
+</html>

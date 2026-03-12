@@ -1,0 +1,565 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Editors Hub | Software Arsenal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Russo+One&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <!-- Three.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        /* --- VARIABLES --- */
+        :root {
+            --neon-red: #ff003c;
+            --neon-dark: #8a001c;
+            --dark-bg: #050505;
+            --card-bg: rgba(20, 20, 20, 0.6);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #ffffff;
+            --text-muted: #888888;
+            --font-display: 'Russo One', sans-serif;
+            --font-tech: 'Orbitron', sans-serif;
+            --font-body: 'Roboto', sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            cursor: none; /* Custom Cursor */
+        }
+
+        body {
+            background-color: var(--dark-bg);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            min-height: 100vh;
+        }
+
+        /* --- BACKGROUND --- */
+        #canvas-container {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: -2;
+        }
+        .vignette {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle, transparent 40%, #000000 100%);
+            z-index: -1;
+            pointer-events: none;
+        }
+        .grid-overlay {
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(rgba(255, 0, 60, 0.03) 1px, transparent 1px),
+            linear-gradient(90deg, rgba(255, 0, 60, 0.03) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -1;
+            pointer-events: none;
+            mask-image: radial-gradient(circle, black 30%, transparent 80%);
+        }
+
+        /* --- CUSTOM CURSOR --- */
+        .cursor-dot, .cursor-outline {
+            position: fixed;
+            top: 0; left: 0;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+            z-index: 9999;
+            pointer-events: none;
+            mix-blend-mode: difference;
+        }
+        .cursor-dot { width: 8px; height: 8px; background: white; }
+        .cursor-outline {
+            width: 40px; height: 40px;
+            border: 1px solid var(--neon-red);
+            transition: 0.2s;
+        }
+        body.hovering .cursor-outline {
+            width: 60px; height: 60px;
+            background: rgba(255, 0, 60, 0.2);
+            border-color: transparent;
+        }
+
+        /* --- HERO --- */
+        .hero {
+            text-align: center;
+            padding: 100px 20px 60px;
+            position: relative;
+            z-index: 1;
+        }
+        .hero h1 {
+            font-family: var(--font-display);
+            font-size: clamp(2.5rem, 6vw, 4rem);
+            text-transform: uppercase;
+            margin-bottom: 10px;
+            text-shadow: 0 0 20px rgba(255, 0, 60, 0.5);
+        }
+        .hero h1 span { color: var(--neon-red); }
+        .hero p {
+            font-size: 1.1rem;
+            color: var(--text-muted);
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* --- FILTER BAR --- */
+        .filter-section {
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            background: rgba(5, 5, 5, 0.85);
+            backdrop-filter: blur(15px);
+            border-bottom: 1px solid var(--glass-border);
+            padding: 20px 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .search-box {
+            position: relative;
+            width: 90%;
+            max-width: 500px;
+        }
+        .search-box i {
+            position: absolute;
+            left: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--neon-red);
+        }
+        .search-box input {
+            width: 100%;
+            padding: 12px 15px 12px 45px;
+            background: rgba(255,255,255,0.05);
+            border: 1px solid #333;
+            border-radius: 30px;
+            color: white;
+            font-family: var(--font-body);
+            outline: none;
+            transition: 0.3s;
+        }
+        .search-box input:focus {
+            border-color: var(--neon-red);
+            box-shadow: 0 0 15px rgba(255,0,60,0.2);
+        }
+
+        .category-bar {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .cat-btn {
+            background: transparent;
+            border: 1px solid #333;
+            color: #888;
+            padding: 6px 18px;
+            border-radius: 20px;
+            font-family: var(--font-tech);
+            font-size: 0.75rem;
+            transition: 0.3s;
+            cursor: none;
+        }
+        .cat-btn:hover, .cat-btn.active {
+            background: var(--neon-red);
+            color: white;
+            border-color: var(--neon-red);
+            box-shadow: 0 0 10px rgba(255,0,60,0.4);
+        }
+
+        /* --- SOFTWARE GRID --- */
+        .soft-grid {
+            max-width: 1200px;
+            margin: 50px auto;
+            padding: 0 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .soft-card {
+            display: flex;
+            align-items: center;
+            background: var(--card-bg);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 20px;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Tech Border Effect */
+        .soft-card::before {
+            content: '';
+            position: absolute;
+            left: 0; top: 0;
+            height: 100%; width: 4px;
+            background: var(--neon-red);
+            transform: scaleY(0);
+            transition: 0.3s;
+        }
+
+        .soft-card:hover {
+            background: rgba(30, 30, 30, 0.8);
+            transform: translateX(10px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border-color: var(--neon-red);
+        }
+
+        .soft-card:hover::before {
+            transform: scaleY(1);
+        }
+
+        .soft-icon {
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(255,255,255,0.05);
+            border-radius: 10px;
+            margin-right: 20px;
+            flex-shrink: 0;
+        }
+
+        .soft-icon img {
+            max-width: 100%;
+            max-height: 100%;
+            filter: grayscale(100%);
+            transition: 0.3s;
+        }
+
+        .soft-card:hover .soft-icon img {
+            filter: grayscale(0%);
+            transform: scale(1.1);
+        }
+
+        .soft-info {
+            flex-grow: 1;
+        }
+
+        .soft-info h3 {
+            font-family: var(--font-display);
+            font-size: 1.5rem;
+            color: white;
+            margin-bottom: 5px;
+        }
+
+        .soft-info p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+            font-family: var(--font-tech);
+            letter-spacing: 1px;
+        }
+
+        .download-btn {
+            background: transparent;
+            border: 1px solid var(--neon-red);
+            color: var(--neon-red);
+            padding: 10px 25px;
+            border-radius: 5px;
+            text-decoration: none;
+            font-family: var(--font-tech);
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: 0.3s;
+            text-transform: uppercase;
+            position: relative;
+            overflow: hidden;
+            display: inline-block;
+        }
+
+        .download-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%;
+            width: 100%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+
+        .download-btn:hover {
+            background: var(--neon-red);
+            color: white;
+            box-shadow: 0 0 20px rgba(255,0,60,0.4);
+        }
+        .download-btn:hover::before { left: 100%; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .soft-card {
+                flex-direction: column;
+                text-align: center;
+                padding: 30px 20px;
+            }
+            .soft-icon { margin-right: 0; margin-bottom: 15px; }
+            .soft-card::before { width: 100%; height: 4px; top: 0; left: 0; transform: scaleX(0); }
+            .soft-card:hover::before { transform: scaleX(1); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Custom Cursor -->
+    <div class="cursor-dot"></div>
+    <div class="cursor-outline"></div>
+
+    <!-- 3D Background -->
+    <div id="canvas-container"></div>
+    <div class="vignette"></div>
+    <div class="grid-overlay"></div>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <h1>Software <span>Arsenal</span></h1>
+        <p>Professional grade tools for <b>Editing • VFX • Audio • Design</b></p>
+    </section>
+
+    <!-- Filter & Search -->
+    <section class="filter-section">
+        <div class="search-box">
+            <i class="fas fa-search"></i>
+            <input type="text" id="searchSoft" placeholder="Search software...">
+        </div>
+
+        <div class="category-bar">
+            <button class="cat-btn active" data-filter="all">ALL</button>
+            <button class="cat-btn" data-filter="video">VIDEO</button>
+            <button class="cat-btn" data-filter="audio">AUDIO</button>
+            <button class="cat-btn" data-filter="design">DESIGN</button>
+        </div>
+    </section>
+
+    <!-- Software Grid -->
+    <div class="soft-grid">
+        
+        <!-- DaVinci Resolve -->
+        <div class="soft-card" data-category="video" data-title="DaVinci Resolve">
+            <div class="soft-icon">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/9/90/DaVinci_Resolve_Studio.png" alt="DaVinci">
+            </div>
+            <div class="soft-info">
+                <h3>DaVinci Resolve</h3>
+                <p>Hollywood Color Grading & Editing</p>
+            </div>
+            <a href="https://www.blackmagicdesign.com/products/davinciresolve/" target="_blank" class="download-btn">
+                Download <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <!-- Blender -->
+        <div class="soft-card" data-category="design" data-title="Blender">
+            <div class="soft-icon">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/0/0c/Blender_logo_no_text.svg" alt="Blender">
+            </div>
+            <div class="soft-info">
+                <h3>Blender</h3>
+                <p>Open Source 3D Creation Pipeline</p>
+            </div>
+            <a href="https://www.blender.org/download/" target="_blank" class="download-btn">
+                Download <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <!-- GIMP -->
+        <div class="soft-card" data-category="design" data-title="GIMP">
+            <div class="soft-icon">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/4/45/The_GIMP_icon_-_gnome.svg" alt="GIMP">
+            </div>
+            <div class="soft-info">
+                <h3>GIMP</h3>
+                <p>GNU Image Manipulation Program</p>
+            </div>
+            <a href="https://www.gimp.org/downloads/" target="_blank" class="download-btn">
+                Download <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <!-- Audacity -->
+        <div class="soft-card" data-category="audio" data-title="Audacity">
+            <div class="soft-icon">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/1/15/Audacity_Logo.svg" alt="Audacity">
+            </div>
+            <div class="soft-info">
+                <h3>Audacity</h3>
+                <p>Multi-track Audio Editor & Recorder</p>
+            </div>
+            <a href="https://www.audacityteam.org/download/" target="_blank" class="download-btn">
+                Download <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <!-- OBS Studio -->
+        <div class="soft-card" data-category="video" data-title="OBS Studio">
+            <div class="soft-icon">
+                <!-- Generic Icon Placeholder for OBS as Wiki SVGs can be tricky -->
+                <i class="fas fa-video fa-3x" style="color: #888;"></i>
+            </div>
+            <div class="soft-info">
+                <h3>OBS Studio</h3>
+                <p>Streaming & Recording Software</p>
+            </div>
+            <a href="https://obsproject.com/download" target="_blank" class="download-btn">
+                Download <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+        <!-- Krita -->
+        <div class="soft-card" data-category="design" data-title="Krita">
+            <div class="soft-icon">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/b/b6/Krita_icon.svg" alt="Krita">
+            </div>
+            <div class="soft-info">
+                <h3>Krita</h3>
+                <p>Professional Digital Painting</p>
+            </div>
+            <a href="https://krita.org/en/download/" target="_blank" class="download-btn">
+                Download <i class="fas fa-arrow-right"></i>
+            </a>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script>
+        // --- 1. THREE.JS BACKGROUND (Warp Speed) ---
+        function initThreeJS() {
+            const container = document.getElementById('canvas-container');
+            const scene = new THREE.Scene();
+            scene.fog = new THREE.FogExp2(0x050505, 0.002);
+
+            const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 1, 1000);
+            camera.position.z = 100;
+
+            const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            renderer.setPixelRatio(window.devicePixelRatio);
+            container.appendChild(renderer.domElement);
+
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            const colors = [];
+
+            const color1 = new THREE.Color(0xff003c); 
+            const color2 = new THREE.Color(0xffffff);
+
+            for (let i = 0; i < 4000; i++) {
+                const x = (Math.random() - 0.5) * 2000;
+                const y = (Math.random() - 0.5) * 2000;
+                const z = (Math.random() - 0.5) * 2000;
+                vertices.push(x, y, z);
+
+                const mixedColor = Math.random() > 0.5 ? color1 : color2;
+                colors.push(mixedColor.r, mixedColor.g, mixedColor.b);
+            }
+
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+
+            const material = new THREE.PointsMaterial({ size: 2.5, vertexColors: true, transparent: true, opacity: 0.8 });
+            const starField = new THREE.Points(geometry, material);
+            scene.add(starField);
+
+            function animate() {
+                requestAnimationFrame(animate);
+                const positions = starField.geometry.attributes.position.array;
+                for (let i = 2; i < positions.length; i += 3) {
+                    positions[i] += 4;
+                    if (positions[i] > 200) positions[i] = -1000;
+                }
+                starField.geometry.attributes.position.needsUpdate = true;
+                starField.rotation.z += 0.0005;
+                renderer.render(scene, camera);
+            }
+            animate();
+
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        }
+        initThreeJS();
+
+        // --- 2. FILTER & SEARCH LOGIC ---
+        const searchInput = document.getElementById('searchSoft');
+        const catBtns = document.querySelectorAll('.cat-btn');
+        const cards = document.querySelectorAll('.soft-card');
+
+        function filterSoftware() {
+            const term = searchInput.value.toLowerCase();
+            const activeCat = document.querySelector('.cat-btn.active').dataset.filter;
+
+            cards.forEach(card => {
+                const title = card.dataset.title.toLowerCase();
+                const category = card.dataset.category;
+
+                const matchesSearch = title.includes(term);
+                const matchesCategory = activeCat === 'all' || category === activeCat;
+
+                if (matchesSearch && matchesCategory) {
+                    card.style.display = 'flex';
+                    card.style.animation = 'fadeIn 0.5s ease forwards';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        searchInput.addEventListener('input', filterSoftware);
+
+        catBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                catBtns.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                filterSoftware();
+            });
+        });
+
+        // --- 3. CUSTOM CURSOR ---
+        const cursorDot = document.querySelector('.cursor-dot');
+        const cursorOutline = document.querySelector('.cursor-outline');
+
+        window.addEventListener('mousemove', (e) => {
+            const posX = e.clientX;
+            const posY = e.clientY;
+
+            cursorDot.style.left = `${posX}px`;
+            cursorDot.style.top = `${posY}px`;
+
+            cursorOutline.animate({
+                left: `${posX}px`,
+                top: `${posY}px`
+            }, { duration: 500, fill: "forwards" });
+        });
+
+        document.querySelectorAll('a, button, input, .soft-card').forEach(el => {
+            el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+            el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+        });
+
+        // Add Keyframes
+        const styleSheet = document.createElement("style");
+        styleSheet.innerText = `
+            @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        `;
+        document.head.appendChild(styleSheet);
+
+    </script>
+</body>
+</html>
